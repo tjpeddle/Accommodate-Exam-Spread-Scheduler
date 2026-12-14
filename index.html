@@ -63,18 +63,35 @@ header {
 
 /* UPLOAD */
 .upload-card {
-  border: 1.5px dashed var(--border); border-radius: 9px; padding: 12px;
-  text-align: center; cursor: pointer; transition: all 0.15s;
-  position: relative; margin-bottom: 8px; background: var(--bg);
+  border: 2px dashed var(--uc-br); border-left: 5px solid var(--uc-ac);
+  border-radius: 11px; padding: 14px 12px;
+  text-align: center; cursor: pointer;
+  transition: transform .12s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+  position: relative; margin-bottom: 9px;
+  background: var(--uc-bg);
 }
+/* each slot carries its own colour so the two are never mixed up */
+.upload-card.approved { --uc-ac:#1a7a4a; --uc-bg:linear-gradient(180deg,#f2fbf6,#e6f6ed); --uc-br:#bfe3cf; }
+.upload-card.pending  { --uc-ac:#b8860b; --uc-bg:linear-gradient(180deg,#fefaef,#fdf4de); --uc-br:#ecdcab; }
 .upload-card:last-child { margin-bottom: 0; }
-.upload-card:hover { border-color: var(--accent); background: var(--accent-light); }
-.upload-card.loaded { border-style: solid; background: var(--surface); }
-.upload-card.approved.loaded { border-color: var(--green); }
-.upload-card.pending.loaded  { border-color: var(--yellow); }
+.upload-card:hover {
+  transform: translateY(-1px); border-color: var(--uc-ac);
+  box-shadow: 0 5px 15px rgba(16,24,48,.14);
+}
+/* solid edge once a file is in, so loaded and empty are obvious apart */
+.upload-card.loaded { border-style: solid; border-color: var(--uc-ac);
+                      box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 2px 6px rgba(16,24,48,.1); }
+.upload-card.loaded::after {
+  content: '✓'; position: absolute; top: 8px; right: 10px;
+  font-size: 12px; font-weight: 800; color: #fff;
+  background: var(--uc-ac); border-radius: 50%; width: 19px; height: 19px;
+  display: flex; align-items: center; justify-content: center;
+}
 .upload-card input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-.uc-icon { font-size: 18px; margin-bottom: 4px; }
-.uc-type { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 2px; }
+.uc-icon { font-size: 23px; margin-bottom: 5px; line-height: 1;
+            filter: drop-shadow(0 2px 3px rgba(16,24,48,.16)); }
+.uc-type { font-family: var(--mono); font-size: 12px; font-weight: 800; letter-spacing: 1.2px;
+           text-transform: uppercase; margin-bottom: 3px; color: var(--uc-ac); }
 .uc-type.approved { color: var(--green); } .uc-type.pending { color: var(--yellow); }
 .uc-hint { font-size: 11px; color: var(--muted); }
 .uc-fname { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: var(--mono); word-break: break-all; }
@@ -172,13 +189,23 @@ header {
   background: var(--surface); border-bottom: 1px solid var(--border);
   padding: 9px 20px; display: flex; align-items: center; gap: 10px; flex-shrink: 0; flex-wrap: wrap;
 }
+.topbar { gap: 10px; }
 .topbar-label { font-family: var(--mono); font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
 .date-tab {
-  font-family: var(--mono); font-size: 11px; padding: 5px 11px; border-radius: 6px;
-  border: 1.5px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.12s;
+  font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .3px;
+  padding: 8px 14px; border-radius: 8px;
+  border: 1.5px solid #cdd6e8; background: #fff; color: #44506e;
+  cursor: pointer; white-space: nowrap;
+  transition: transform .12s ease, box-shadow .12s ease, background .12s ease, color .12s ease;
+  box-shadow: 0 1px 2px rgba(16,24,48,.07);
 }
-.date-tab:hover { border-color: var(--accent); color: var(--accent); }
-.date-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.date-tab:hover { border-color: var(--accent); color: var(--accent);
+                  transform: translateY(-1px); box-shadow: 0 4px 10px rgba(38,85,212,.18); }
+.date-tab.active {
+  background: linear-gradient(180deg,#3f6ee6,#1e46b8);
+  border-color: transparent; color: #fff; font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.26), 0 4px 12px rgba(38,85,212,.34);
+}
 .summary-btn {
   font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: .6px;
   padding: 5px 11px; border-radius: 6px; border: 1.5px solid var(--border);
@@ -480,6 +507,16 @@ table.sched td.office-cell { background: #fafbff; }
 /* Firefox has no ::-webkit rules — this is the most it exposes */
 * { scrollbar-color: #9aa5c4 #e4e8f0; }
 
+/* The sidebar is long, so give its own bar a wide, easy-to-grab thumb */
+.sidebar::-webkit-scrollbar { width: 22px; }
+.sidebar::-webkit-scrollbar-track { background: #e9edf5; border-radius: 0; }
+.sidebar::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #8c99bb, #6b7494);
+  border: 5px solid #e9edf5; border-radius: 11px; min-height: 60px;
+}
+.sidebar::-webkit-scrollbar-thumb:hover  { background: linear-gradient(180deg, #5f6a8c, #454e6b); }
+.sidebar::-webkit-scrollbar-thumb:active { background: var(--accent); }
+
 /* The sidebar's own lists stay slimmer so they don't crowd the narrow column */
 .sidebar ::-webkit-scrollbar,
 .office-list::-webkit-scrollbar,
@@ -725,7 +762,7 @@ table.sched td.office-cell { background: #fafbff; }
 <main class="main">
   <div class="topbar">
     <span class="topbar-label">Date:</span>
-    <div class="date-tabs" id="dateTabs" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <div class="date-tabs" id="dateTabs" style="display:flex;gap:7px;flex-wrap:wrap;padding:7px 9px;border-radius:11px;background:linear-gradient(180deg,#eef2fa,#e3e9f6);border:1px solid #d3dbec"></div>
     <button class="summary-btn" id="summaryBtn" onclick="openSummary()" style="display:none">📊 Summary</button>
   </div>
 
