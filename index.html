@@ -697,6 +697,10 @@ let examAttached     = {};
 // etKey -> false when the cover sheet printed an empty Exam Information section,
 // i.e. the instructor has not filled the exam form in yet.
 let examInfoFiled    = {};
+// Whether a baseline has been taken for each file type. The first approved and
+// the first pending upload each establish a baseline rather than flagging every
+// booking as new — otherwise the second file loaded on day one lights up whole.
+let baselineTaken    = { approved: false, pending: false };
 // An index of the last cover-sheet ZIP, plus the dropped file itself. Only the
 // index is held in memory: keeping every PDF's bytes costs tens of megabytes
 // and crashed the tab on a 460-booking export, so the few sheets being printed
@@ -881,7 +885,7 @@ function processRows(rows, fileType) {
   // request. A booking whose day was already known but whose time changed, with
   // the old time now gone, is a reschedule rather than a new request — real
   // uploads contain both, so they are labelled differently.
-  const firstEverUpload = Object.keys(seenBookings).length === 0;
+  const firstEverUpload = !baselineTaken[fileType];
   const nowIso = new Date().toISOString();
 
   // fine keys present in THIS upload, grouped by student|date
@@ -935,6 +939,7 @@ function processRows(rows, fileType) {
     ...removedRecords,
   ];
 
+  baselineTaken[fileType] = true;
   uploadCount[fileType]++;
   detectConflicts();
   saveToLocalStorage();
@@ -1003,7 +1008,8 @@ function saveToLocalStorage() {
       seenStudentDates,
       newBookings,
       examAttached,
-      examInfoFiled
+      examInfoFiled,
+      baselineTaken
     };
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
   } catch(e) { console.warn('localStorage save failed:', e); }
@@ -1238,6 +1244,7 @@ function clearHistory() {
   newBookings = {};
   examAttached = {};
   examInfoFiled = {};
+  baselineTaken = { approved: false, pending: false };
   instructorRoster = {};
   allInstructorRows = [];
   uploadCount = { approved: 0, pending: 0 };
@@ -1262,6 +1269,7 @@ function restoreSessionBaseline() {
   newBookings         = saved.newBookings         || {};
   examAttached        = saved.examAttached        || {};
   examInfoFiled       = saved.examInfoFiled       || {};
+  baselineTaken       = saved.baselineTaken       || { approved: false, pending: false };
 
   if (!saved.records || !saved.records.length) return;
 
@@ -1279,6 +1287,7 @@ function restoreSessionBaseline() {
   // already on the schedule as the baseline rather than flagging it all.
   if (!Object.keys(seenBookings).length && allRecords.length) {
     const stamp = saved.savedAt || new Date().toISOString();
+    baselineTaken = { approved: true, pending: true };
     allRecords.forEach(r => {
       seenBookings[bookingKey(r)] = stamp;
       seenStudentDates[studentDateKey(r)] = stamp;
@@ -2222,12 +2231,29 @@ async function handlePdfZip(file) {
     const zip = await JSZip.loadAsync(arrayBuf);
 
     // Get all PDF files inside
-    const pdfFiles = Object.values(zip.files).filter(f => !f.dir && f.name.toLowerCase().endsWith('.pdf'));
+    const topPdfs = Object.values(zip.files).filter(f => !f.dir && f.name.toLowerCase().endsWith('.pdf'));
+    const pdfFiles = topPdfs.map(f => ({ file: f, name: f.name, inner: null }));
+
+    // Some exports bundle a second .zip of further cover sheets alongside the
+    // loose ones. Those were being skipped entirely, losing every booking that
+    // only appears inside, so descend one level.
+    progText.textContent = 'Reading zip...';
+    const innerZips = Object.values(zip.files)
+      .filter(f => !f.dir && f.name.toLowerCase().endsWith('.zip'));
+    for (const iz of innerZips) {
+      try {
+        const nested = await JSZip.loadAsync(await iz.async('arraybuffer'));
+        Object.values(nested.files)
+          .filter(nf => !nf.dir && nf.name.toLowerCase().endsWith('.pdf'))
+          .forEach(nf => pdfFiles.push({ file: nf, name: nf.name, inner: iz.name }));
+      } catch (e) { console.warn('could not read nested zip', iz.name, e); }
+    }
+
     // Newer exports also carry the instructors' uploaded exam files (.docx and
     // the like) next to each cover sheet. They are not walked below, so count
     // them here to report honestly.
     const nonPdfUploads = Object.values(zip.files)
-      .filter(f => !f.dir && !f.name.toLowerCase().endsWith('.pdf')).length;
+      .filter(f => !f.dir && !f.name.toLowerCase().endsWith('.pdf') && !f.name.toLowerCase().endsWith('.zip')).length;
     if (!pdfFiles.length) { showNotif('No PDFs found in zip.'); prog.style.display='none'; return; }
 
     // Reset unclear instructors for this ZIP, but ACCUMULATE allInstructorRows across ZIPs
@@ -2237,11 +2263,14 @@ async function handlePdfZip(file) {
 
     let setCount = 0, skippedPaper = 0, skippedUnknown = 0, noMatch = 0;
     let attachmentFiles = nonPdfUploads;
+    let duplicateSheets = 0;
+    const seenSheetNames = new Set();
     const skippedNames = [];
     const noMatchNames = [];
 
     for (let i = 0; i < pdfFiles.length; i++) {
-      const f = pdfFiles[i];
+      const src = pdfFiles[i];
+      const f   = src.file;
       const pct = Math.round((i / pdfFiles.length) * 100);
       progBar.style.width = pct + '%';
       progText.textContent = `Processing ${i+1} of ${pdfFiles.length}...`;
@@ -2254,6 +2283,9 @@ async function handlePdfZip(file) {
       // them would invent blank instructor rows and drop real exams into the
       // print stack. A cover sheet is the one named Student_YYYY-MM-DD_HH_MM.
       if (!/_\d{4}-\d{2}-\d{2}_\d{2}_\d{2}$/.test(fname)) { attachmentFiles++; continue; }
+      // A nested zip often repeats sheets that are also loose in the export
+      if (seenSheetNames.has(fname)) { duplicateSheets++; continue; }
+      seenSheetNames.add(fname);
 
       const { studentName, dateStr, startHour, startMin } = parseBookingFilename(fname);
 
@@ -2271,7 +2303,8 @@ async function handlePdfZip(file) {
       {
         const rec = findRecord(studentName, dateStr, startHour, startMin);
         coverSheets.push({
-          entry:  f.name,                       // path inside the zip
+          entry:  src.name,                     // path inside the zip
+          inner:  src.inner,                    // the nested zip it came from, if any
           name:   fname,
           date:   rec ? rec.date   : sheetDate(text),
           status: rec ? rec.status : 'approved',
@@ -2386,6 +2419,7 @@ async function handlePdfZip(file) {
       ${skippedUnknown ? `<div style="color:var(--muted)">${skippedUnknown} format unclear</div>` : ''}
       ${noMatch ? `<div style="color:#b85c00">${noMatch} no grid match</div>` : ''}
       ${attachmentFiles ? `<div style="color:#1a7a4a">📎 ${attachmentFiles} uploaded exam file${attachmentFiles !== 1 ? 's' : ''} in the zip</div>` : ''}
+      ${innerZips.length ? `<div style="color:var(--muted)">📦 ${innerZips.length} nested zip${innerZips.length !== 1 ? 's' : ''} opened${duplicateSheets ? `, ${duplicateSheets} duplicate sheet${duplicateSheets !== 1 ? 's' : ''} skipped` : ''}</div>` : ''}
       ${noMatchNames.length ? `<div style="margin-top:4px;color:var(--muted);font-size:9px">${noMatchNames.slice(0,5).map(n=>escH(n)).join('<br>')}${noMatchNames.length>5?`<br>+${noMatchNames.length-5} more`:''}</div>` : ''}
     `;
 
@@ -2414,18 +2448,26 @@ function parseBookingFilename(fname) {
 }
 
 async function extractPdfText(arrayBuffer) {
+  // Each document must be released. PDF.js holds every one it opens — along
+  // with its worker-side data — until destroy() is called, so reading a few
+  // hundred cover sheets in one pass otherwise grows until the tab is killed.
+  let pdf = null;
   try {
     if (typeof pdfjsLib === 'undefined') return '';
-    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     let items = [];
     for (let p = 1; p <= pdf.numPages; p++) {
       const page = await pdf.getPage(p);
       const content = await page.getTextContent();
       items = items.concat(content.items.map(i => i.str));
+      try { page.cleanup(); } catch (e) {}
     }
-    // Join with space AND also produce a no-space version for matching
     return items.join(' ');
-  } catch(e) { return ''; }
+  } catch (e) {
+    return '';
+  } finally {
+    if (pdf) { try { await pdf.destroy(); } catch (e) {} }
+  }
 }
 
 function detectExamFormat(text) {
@@ -2468,6 +2510,19 @@ function extractClassLength(text) {
   const mB = text.match(/how much time will the entire class have[^?]*\?\s*(\d+)/i);
   if (mB) return parseInt(mB[1]);
   return null;
+}
+
+// "Testing Date: December 05, 2026 at 8:00 am" -> "12/05/2026", matching the
+// format the schedule uses, so a sheet with no matching booking can still be
+// printed on its own day.
+function sheetDate(text) {
+  const m = text && text.match(/Testing\s+Date:\s*([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4})/);
+  if (!m) return '';
+  const months = ['January','February','March','April','May','June','July',
+                  'August','September','October','November','December'];
+  const mi = months.indexOf(m[1]);
+  if (mi < 0) return '';
+  return String(mi + 1).padStart(2, '0') + '/' + String(+m[2]).padStart(2, '0') + '/' + m[3];
 }
 
 // Once an instructor uploads the exam, the cover sheet prints an "EXAM CONTENT"
@@ -2894,9 +2949,19 @@ async function printCoverSheets() {
     // Re-open the zip and pull just these sheets, rather than having held
     // every PDF in memory since the drop.
     const zip = await JSZip.loadAsync(coverSheetZipFile);
+    const nestedCache = {};
     const out = await PDFLib.PDFDocument.create();
     for (const sh of sheets) {
-      const entry = zip.file(sh.entry);
+      let holder = zip;
+      if (sh.inner) {
+        if (!nestedCache[sh.inner]) {
+          const iz = zip.file(sh.inner);
+          if (!iz) continue;
+          nestedCache[sh.inner] = await JSZip.loadAsync(await iz.async('arraybuffer'));
+        }
+        holder = nestedCache[sh.inner];
+      }
+      const entry = holder.file(sh.entry);
       if (!entry) continue;
       const bytes = await entry.async('arraybuffer');
       const src   = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
@@ -2908,17 +2973,34 @@ async function printCoverSheets() {
     const blob = new Blob([merged], { type: 'application/pdf' });
     const url  = URL.createObjectURL(blob);
 
-    // Print from a hidden frame so the page itself is untouched
-    const frame = document.createElement('iframe');
-    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    frame.src = url;
-    frame.onload = () => {
-      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
-      catch (e) { window.open(url, '_blank'); }   // fall back to a tab if the frame refuses
-      setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60000);
-    };
-    document.body.appendChild(frame);
-    showNotif(`${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''} ready to print.`);
+    // Open the merged file in a tab and ask it to print. A hidden iframe can
+    // swallow the print silently in some browsers, leaving nothing on screen
+    // and no error; a visible tab always shows the sheets, so the worst case is
+    // pressing Ctrl+P there rather than wondering whether anything happened.
+    const tab = window.open(url, '_blank');
+    if (tab) {
+      const ask = () => { try { tab.focus(); tab.print(); } catch (e) {} };
+      tab.addEventListener ? tab.addEventListener('load', ask) : null;
+      setTimeout(ask, 1200);                       // some viewers never fire load
+      setTimeout(() => URL.revokeObjectURL(url), 120000);
+      showNotif(`${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''} opened — print from that tab if the dialog does not appear.`);
+    } else {
+      // Pop-up blocked: fall back to a hidden frame, then to a download
+      const frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+      frame.src = url;
+      frame.onload = () => {
+        let printed = false;
+        try { frame.contentWindow.focus(); frame.contentWindow.print(); printed = true; } catch (e) {}
+        if (!printed) {
+          const a = document.createElement('a');
+          a.href = url; a.download = `cover_sheets_${currentDate.replace(/\//g,'-')}.pdf`; a.click();
+        }
+        setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120000);
+      };
+      document.body.appendChild(frame);
+      showNotif(`${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''} ready — allow pop-ups for a print preview.`);
+    }
   } catch (e) {
     showNotif('Could not build the print file: ' + e.message);
   }
