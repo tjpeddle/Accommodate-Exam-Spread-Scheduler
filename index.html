@@ -220,17 +220,31 @@ header {
 
 table.sched { border-collapse: collapse; font-size: 12px; table-layout: fixed; min-width: 100%; }
 
+/* The room row's height sets where the slot row sticks, so it is kept in one
+   place — change the height here and the slot row follows. */
+:root { --fhr-h: 42px; }
+
 table.sched th {
-  background: var(--text); color: rgba(255,255,255,0.85);
-  padding: 8px 8px; font-family: var(--mono); font-size: 10px; font-weight: 500;
-  letter-spacing: 0.7px; text-transform: uppercase; white-space: nowrap;
-  border-right: 1px solid rgba(255,255,255,0.07);
+  background: var(--text); color: #fff;
+  padding: 10px 8px; font-family: var(--mono); font-size: 14px; font-weight: 800;
+  letter-spacing: 1px; text-transform: uppercase; white-space: nowrap;
+  border-right: 1px solid rgba(255,255,255,0.1);
   position: sticky; top: 0; z-index: 10; min-width: 150px;
+  text-shadow: 0 1px 2px rgba(0,0,0,.45);
 }
 table.sched th.time-th { min-width: 82px; width: 82px; background: #10141e; z-index: 20; left: 0; }
-table.sched th.floor-th { background: #1f2640; color: #7ea5ff; font-size: 12px; letter-spacing: 1.5px; text-align: center; padding: 7px 8px; border-bottom: 2px solid #2655d4; }
+
+/* Exam location, e.g. FINALS Smith Library 3rd */
+table.sched th.floor-th {
+  background: linear-gradient(180deg, #243052, #1a2238);
+  color: #9dc0ff; font-size: 18px; font-weight: 800; letter-spacing: 1.6px;
+  text-align: center; padding: 0 10px;
+  height: var(--fhr-h); line-height: var(--fhr-h);
+  border-bottom: 2px solid #3d6cf0;
+  text-shadow: 0 1px 3px rgba(0,0,0,.5);
+}
 table.sched .fhr th { position: sticky; top: 0; z-index: 11; }
-table.sched .shr th { position: sticky; top: 27px; z-index: 10; }
+table.sched .shr th { position: sticky; top: var(--fhr-h); z-index: 10; }
 
 table.sched td {
   border-right: 1px solid var(--border2); border-bottom: 1px solid var(--border2);
@@ -1871,11 +1885,11 @@ function renderGrid() {
 
   // Slot header row — also add divider on first slot of each floor group
   const floorFirstCols = new Set(floorGroups.map(([,cols]) => cols[0]));
-  html += '<tr class="shr"><th class="time-th" style="top:27px">Time</th>';
+  html += '<tr class="shr"><th class="time-th" style="top:var(--fhr-h)">Time</th>';
   for (const col of allCols) {
     const isFirst = floorFirstCols.has(col);
     const divider = isFirst ? 'box-shadow:-3px 0 0 0 #4a6fff;' : '';
-    html += `<th style="top:27px;${divider}">${escH(col.label)}</th>`;
+    html += `<th style="top:var(--fhr-h);${divider}">${escH(col.label)}</th>`;
   }
   html += '</tr></thead><tbody>';
 
