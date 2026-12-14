@@ -284,6 +284,69 @@ table.sched td.office-cell { background: #fafbff; }
 ::-webkit-scrollbar-thumb:active { background: #2655d4; }
 ::-webkit-scrollbar-corner { background: #e4e8f0; }
 
+
+/* ── Sidebar action buttons ─────────────────────────────────────────────
+   One shared shape so every action reads at the same weight, with a colour
+   per job: blue for the main action of a section, green for things that are
+   finished or complete, orange for chasing people, ghost for the quieter
+   undo-style actions. */
+.sb-btn {
+  width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 11px 12px;
+  margin-top: 7px;
+  border: none; border-radius: 9px;
+  font-family: var(--mono); font-size: 11px; font-weight: 800;
+  letter-spacing: .8px; text-transform: uppercase;
+  color: #fff; cursor: pointer;
+  background-image: linear-gradient(180deg, var(--btn-hi), var(--btn-lo));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 5px rgba(16,24,48,.18);
+  transition: transform .12s ease, box-shadow .12s ease, filter .12s ease;
+  -webkit-font-smoothing: antialiased;
+}
+.sb-btn:first-child { margin-top: 0; }
+.sb-btn:hover  { transform: translateY(-1px); filter: saturate(1.12) brightness(1.06);
+                 box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 5px 14px rgba(16,24,48,.26); }
+.sb-btn:active { transform: translateY(1px);
+                 box-shadow: inset 0 2px 4px rgba(0,0,0,.22); }
+.sb-btn:focus-visible { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+
+.sb-btn.blue   { --btn-hi:#3f6ee6; --btn-lo:#1e46b8; }
+.sb-btn.green  { --btn-hi:#25945c; --btn-lo:#136137; }
+.sb-btn.orange { --btn-hi:#d97a16; --btn-lo:#a44d00; }
+.sb-btn.purple { --btn-hi:#8a6ae0; --btn-lo:#5f41b8; }
+.sb-btn.teal   { --btn-hi:#1b9aaa; --btn-lo:#0c6c79; }
+
+/* quieter actions: outlined, but the same size so the column stays even */
+.sb-btn.ghost {
+  background-image: none; background: transparent;
+  color: var(--muted); border: 1.5px solid var(--border);
+  box-shadow: none; font-weight: 700;
+}
+.sb-btn.ghost:hover  { color: var(--accent); border-color: var(--accent);
+                       background: var(--accent-light); transform: translateY(-1px); box-shadow: none; filter: none; }
+.sb-btn.ghost.danger:hover { color: #c0281a; border-color: #c0281a; background: #fdecea; }
+.sb-btn.ghost:active { transform: translateY(1px); }
+
+/* a count riding on the button */
+.sb-title { white-space: nowrap; }
+.sb-title > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.sb-btn .pill {
+  background: rgba(255,255,255,.26); border-radius: 20px;
+  padding: 1px 7px; font-size: 10px; font-weight: 800; letter-spacing: .4px;
+}
+.sb-btn.ghost .pill { background: var(--border2, #eceef4); color: var(--muted); }
+
+/* the three follow-up rows get stronger affordances too */
+.fu-act {
+  cursor: pointer; border: 1.5px solid var(--border); border-radius: 7px;
+  padding: 5px 9px; font-size: 12px; color: var(--muted); line-height: 1;
+  transition: all .12s ease; background: transparent;
+}
+.fu-act:hover { color: #fff; border-color: transparent; transform: translateY(-1px);
+                background-image: linear-gradient(180deg,#3f6ee6,#1e46b8);
+                box-shadow: 0 3px 9px rgba(38,85,212,.35); }
+
 /* ---------- printing ---------- */
 #printArea { display: none; }
 @media print {
@@ -403,7 +466,7 @@ table.sched td.office-cell { background: #fafbff; }
     </div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Students who appeared for the first time in a recent upload.</div>
     <div id="newBookingsList" style="max-height:230px;overflow-y:auto;margin-bottom:8px"></div>
-    <button onclick="markAllBookingsSeen()" style="width:100%;padding:6px 10px;background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:10px;cursor:pointer">✓ Mark All Seen</button>
+    <button  class="sb-btn ghost" onclick="markAllBookingsSeen()">✓ Mark All Seen</button>
   </div>
 
   <div class="sb-sec" id="unclearInstructorsSec" style="display:none">
@@ -412,14 +475,14 @@ table.sched td.office-cell { background: #fafbff; }
       <span id="unclearInstructorsCount" style="font-size:10px;color:#b85c00;font-family:var(--mono)"></span>
     </div>
     <div id="unclearInstructorsList" style="max-height:200px;overflow-y:auto;margin-bottom:8px;"></div>
-    <button id="exportUnclearBtn" onclick="exportUnclearInstructorsDoc()" style="width:100%;padding:6px 10px;background:#b85c00;color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">⬇ Export Instructor Emails</button>
-    <button onclick="clearEmailHistory()" style="margin-top:5px;width:100%;padding:5px;background:transparent;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-size:10px;cursor:pointer;font-family:var(--mono)" onmouseover="this.style.borderColor='#c0281a';this.style.color='#c0281a'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--muted)'">↺ Clear Email History</button>
+    <button id="exportUnclearBtn" class="sb-btn orange" onclick="exportUnclearInstructorsDoc()">⬇ Export Instructor Emails</button>
+    <button  class="sb-btn ghost danger" onclick="clearEmailHistory()">↺ Clear Email History</button>
   </div>
 
   <div class="sb-sec" id="printSheetsWrap" style="display:none;flex-shrink:0">
     <div class="sb-title">Print Cover Sheets</div>
     <div id="printSheetsNote" style="font-size:10px;color:var(--muted);margin-bottom:6px"></div>
-    <button id="printSheetsBtn" onclick="printCoverSheets()" style="width:100%;padding:7px 10px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">🖨 Print Cover Sheets</button>
+    <button id="printSheetsBtn" class="sb-btn blue" onclick="printCoverSheets()">🖨 Print Cover Sheets</button>
   </div>
 
   <div class="sb-sec" id="followUpSec" style="display:none;flex-shrink:0">
@@ -430,42 +493,24 @@ table.sched td.office-cell { background: #fafbff; }
           <div style="font-size:11px;font-weight:600;color:var(--text)">❓ Format Not Indicated</div>
           <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
         </div>
-        <span onclick="copyFollowUpEmails('no-format')" title="Copy addresses"
-          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
-          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
-          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#10697;</span>
-        <span onclick="exportFollowUpDoc('no-format')" title="Export Word doc"
-          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
-          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
-          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#8681;</span>
+        <span class="fu-act" onclick="copyFollowUpEmails('no-format')" title="Copy addresses">&#10697;</span>
+        <span class="fu-act" onclick="exportFollowUpDoc('no-format')" title="Export Word doc">&#8681;</span>
       </div>
       <div id="fu_paper-no-exam" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
         <div style="flex:1;min-width:0">
           <div style="font-size:11px;font-weight:600;color:var(--text)">⚠ Paper — No Exam Received</div>
           <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
         </div>
-        <span onclick="copyFollowUpEmails('paper-no-exam')" title="Copy addresses"
-          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
-          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
-          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#10697;</span>
-        <span onclick="exportFollowUpDoc('paper-no-exam')" title="Export Word doc"
-          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
-          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
-          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#8681;</span>
+        <span class="fu-act" onclick="copyFollowUpEmails('paper-no-exam')" title="Copy addresses">&#10697;</span>
+        <span class="fu-act" onclick="exportFollowUpDoc('paper-no-exam')" title="Export Word doc">&#8681;</span>
       </div>
       <div id="fu_pending-noinfo" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
         <div style="flex:1;min-width:0">
           <div style="font-size:11px;font-weight:600;color:var(--text)">⏳ Pending — No Exam Info</div>
           <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
         </div>
-        <span onclick="copyFollowUpEmails('pending-noinfo')" title="Copy addresses"
-          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
-          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
-          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#10697;</span>
-        <span onclick="exportFollowUpDoc('pending-noinfo')" title="Export Word doc"
-          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
-          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
-          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#8681;</span>
+        <span class="fu-act" onclick="copyFollowUpEmails('pending-noinfo')" title="Copy addresses">&#10697;</span>
+        <span class="fu-act" onclick="exportFollowUpDoc('pending-noinfo')" title="Export Word doc">&#8681;</span>
       </div>
   </div>
 
@@ -476,8 +521,8 @@ table.sched td.office-cell { background: #fafbff; }
     </div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Instructors with at least one exam still in pending status.</div>
     <div id="pendingInstructorsList" style="max-height:210px;overflow-y:auto;margin-bottom:8px"></div>
-    <button onclick="copyPendingInstructorEmails()" style="width:100%;padding:6px 10px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">⧉ Copy Email Addresses</button>
-    <button onclick="exportPendingInstructorsDoc()" style="margin-top:5px;width:100%;padding:6px 10px;background:transparent;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">⬇ Export Word Doc</button>
+    <button  class="sb-btn teal" onclick="copyPendingInstructorEmails()">⧉ Copy Email Addresses</button>
+    <button  class="sb-btn ghost" onclick="exportPendingInstructorsDoc()">⬇ Export Word Doc</button>
     <div id="pendingInstructorsNote" style="font-size:10px;color:var(--muted);margin-top:5px"></div>
   </div>
 
@@ -487,7 +532,7 @@ table.sched td.office-cell { background: #fafbff; }
       <span id="instructorTrackerCount" style="font-size:10px;color:var(--muted);font-family:var(--mono)"></span>
     </div>
     <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Record what each instructor replies — paper or online, and minutes.</div>
-    <button onclick="openInstructorPanel()" style="width:100%;padding:7px 10px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">📋 Open Instructor List</button>
+    <button  class="sb-btn purple" onclick="openInstructorPanel()">📋 Open Instructor List</button>
   </div>
 
   <div class="sb-sec">
@@ -549,11 +594,11 @@ table.sched td.office-cell { background: #fafbff; }
   </div>
 
   <div class="sb-sec" style="margin-top:auto;position:sticky;bottom:0;background:var(--surface);border-top:1px solid var(--border);z-index:10">
-    <button class="export-btn" id="exportBtn" onclick="exportExcel()" disabled>⬇ Export Excel</button>
-    <button class="export-btn" id="exportTypeBtn" onclick="exportExamTypeDoc()" disabled style="margin-top:6px;background:#1a5fcc">⬇ Export Exam Type Doc</button>
-    <button class="export-btn" onclick="triggerImportExamTypes()" style="margin-top:6px;background:#1a7a4a">↩ Import Exam Types</button>
+    <button id="exportBtn" class="sb-btn green" onclick="exportExcel()">⬇ Export Excel</button>
+    <button id="exportTypeBtn" class="sb-btn green" onclick="exportExamTypeDoc()">⬇ Export Exam Type Doc</button>
+    <button  class="sb-btn ghost" onclick="triggerImportExamTypes()">↩ Import Exam Types</button>
     <input type="file" id="importExamTypesInput" accept=".docx" style="display:none" onchange="importExamTypesFromDocx(this)">
-    <button onclick="clearHistory()" style="margin-top:8px;width:100%;padding:7px;background:transparent;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-size:10px;cursor:pointer;font-family:var(--mono)" onmouseover="this.style.borderColor='#c0281a';this.style.color='#c0281a'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--muted)'">🗑 Clear Saved History</button>
+    <button  class="sb-btn ghost danger" onclick="clearHistory()">🗑 Clear Saved History</button>
   </div>
 
 </aside>
@@ -701,13 +746,19 @@ let examInfoFiled    = {};
 // the first pending upload each establish a baseline rather than flagging every
 // booking as new — otherwise the second file loaded on day one lights up whole.
 let baselineTaken    = { approved: false, pending: false };
+// etKey -> the file names the cover sheet listed. Kept apart from examAttached
+// so ticking the chip off and on again does not lose what the sheet said.
+let attachedFileNames = {};
 // An index of the last cover-sheet ZIP, plus the dropped file itself. Only the
 // index is held in memory: keeping every PDF's bytes costs tens of megabytes
 // and crashed the tab on a 460-booking export, so the few sheets being printed
 // are pulled out of the file again at print time.
 // Session-only — a File reference does not survive a reload.
-let coverSheets      = [];   // { entry, name, date, status, ek }
-let coverSheetZipFile = null;
+let coverSheets      = [];   // { zipId, entry, inner, name, date, status, ek }
+// Several ZIPs are loaded in a session — approved and pending — and each one's
+// sheets must survive the next load, so they are keyed by which file they came
+// from and that file is kept to pull pages out of at print time.
+let coverSheetZips   = {};   // zipId -> File
 // The subset currently flagged NEW, key -> ISO date it first appeared. Cleared
 // by "Mark all seen", not by the next upload, so a batch dropped in two files
 // (approved + pending) stays visible until it has been reviewed.
@@ -1008,6 +1059,7 @@ function saveToLocalStorage() {
       seenStudentDates,
       newBookings,
       examAttached,
+      attachedFileNames,
       examInfoFiled,
       baselineTaken
     };
@@ -1155,7 +1207,7 @@ function etKey(r) { return r.student + '|' + r.date + '|' + (r.slot || r.officeR
 // The sub-row under PAPER: has the physical exam been handed in yet?
 function attachChip(key) {
   const on = isAttached(key);
-  const names = Array.isArray(examAttached[key]) ? examAttached[key] : [];
+  const names = attachedFileNames[key] || [];
   const tip = on
     ? (names.length ? 'Received: ' + names.join(', ') : 'Paper exam received')
     : 'No paper exam yet — click when it arrives';
@@ -1243,6 +1295,7 @@ function clearHistory() {
   seenStudentDates = {};
   newBookings = {};
   examAttached = {};
+  attachedFileNames = {};
   examInfoFiled = {};
   baselineTaken = { approved: false, pending: false };
   instructorRoster = {};
@@ -1268,6 +1321,7 @@ function restoreSessionBaseline() {
   seenStudentDates    = saved.seenStudentDates    || {};
   newBookings         = saved.newBookings         || {};
   examAttached        = saved.examAttached        || {};
+  attachedFileNames   = saved.attachedFileNames   || {};
   examInfoFiled       = saved.examInfoFiled       || {};
   baselineTaken       = saved.baselineTaken       || { approved: false, pending: false };
 
@@ -2258,8 +2312,11 @@ async function handlePdfZip(file) {
 
     // Reset unclear instructors for this ZIP, but ACCUMULATE allInstructorRows across ZIPs
     unclearInstructors = {};
-    coverSheets = [];          // this ZIP replaces whatever was held before
-    coverSheetZipFile = file;  // kept so its sheets can be pulled again to print
+    // Drop only what came from this same file, so re-dropping it refreshes its
+    // sheets while the other ZIP's sheets stay available to print.
+    const zipId = file.name + '|' + file.size;
+    coverSheets = coverSheets.filter(c => c.zipId !== zipId);
+    coverSheetZips[zipId] = file;
 
     let setCount = 0, skippedPaper = 0, skippedUnknown = 0, noMatch = 0;
     let attachmentFiles = nonPdfUploads;
@@ -2303,6 +2360,7 @@ async function handlePdfZip(file) {
       {
         const rec = findRecord(studentName, dateStr, startHour, startMin);
         coverSheets.push({
+          zipId:  zipId,                        // which dropped file it came from
           entry:  src.name,                     // path inside the zip
           inner:  src.inner,                    // the nested zip it came from, if any
           name:   fname,
@@ -2347,8 +2405,13 @@ async function handlePdfZip(file) {
           // Did the instructor fill the exam form in, and has the paper exam
           // itself been handed in? Both come off this sheet.
           examInfoFiled[ek] = examSubmitted;
-          if (extractAttachment(text)) examAttached[ek] = attachmentNames(text);
-          else delete examAttached[ek];
+          if (extractAttachment(text)) {
+            examAttached[ek] = true;
+            attachedFileNames[ek] = attachmentNames(text);
+          } else {
+            delete examAttached[ek];
+            delete attachedFileNames[ek];
+          }
         }
       }
 
@@ -2704,8 +2767,7 @@ function renderPendingInstructorsSidebar() {
 
   const { groups, orphanStudents } = pendingInstructorGroups();
   const examCount = groups.reduce((n, g) => n + g.students.length, 0);
-  document.getElementById('pendingInstructorsCount').textContent =
-    groups.length + (groups.length === 1 ? ' instructor' : ' instructors');
+  document.getElementById('pendingInstructorsCount').textContent = groups.length;
 
   const note = document.getElementById('pendingInstructorsNote');
   if (orphanStudents.length) {
@@ -2939,7 +3001,7 @@ async function printCoverSheets() {
   if (!sheets.length) { showNotif(`No approved cover sheets for ${fmtDateLabel(currentDate)}.`); return; }
   if (typeof PDFLib === 'undefined') { showNotif('The PDF library did not load — check the connection and reload.'); return; }
 
-  if (!coverSheetZipFile) { showNotif('Drop the cover-sheet ZIP again to print.'); return; }
+  if (!Object.keys(coverSheetZips).length) { showNotif('Drop the cover-sheet ZIP again to print.'); return; }
 
   showNotif(`Building ${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''}...`);
   try {
@@ -2948,18 +3010,22 @@ async function printCoverSheets() {
 
     // Re-open the zip and pull just these sheets, rather than having held
     // every PDF in memory since the drop.
-    const zip = await JSZip.loadAsync(coverSheetZipFile);
-    const nestedCache = {};
+    const zipCache = {}, nestedCache = {};
     const out = await PDFLib.PDFDocument.create();
     for (const sh of sheets) {
+      const srcFile = coverSheetZips[sh.zipId];
+      if (!srcFile) continue;                    // that ZIP was not loaded this session
+      if (!zipCache[sh.zipId]) zipCache[sh.zipId] = await JSZip.loadAsync(srcFile);
+      const zip = zipCache[sh.zipId];
       let holder = zip;
       if (sh.inner) {
-        if (!nestedCache[sh.inner]) {
+        const nk = sh.zipId + '|' + sh.inner;
+        if (!nestedCache[nk]) {
           const iz = zip.file(sh.inner);
           if (!iz) continue;
-          nestedCache[sh.inner] = await JSZip.loadAsync(await iz.async('arraybuffer'));
+          nestedCache[nk] = await JSZip.loadAsync(await iz.async('arraybuffer'));
         }
-        holder = nestedCache[sh.inner];
+        holder = nestedCache[nk];
       }
       const entry = holder.file(sh.entry);
       if (!entry) continue;
@@ -3706,7 +3772,7 @@ function renderInstructorSidebar() {
   const cnt = document.getElementById('instructorTrackerCount');
   if (cnt) {
     const done = all.filter(rosterIsComplete).length;
-    cnt.textContent = done + '/' + all.length + ' complete';
+    cnt.textContent = done + '/' + all.length;
   }
 }
 
