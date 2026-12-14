@@ -638,6 +638,7 @@ table.sched td.office-cell { background: #fafbff; }
     <div class="sb-title">Print Cover Sheets</div>
     <div id="printSheetsNote" style="font-size:10px;color:var(--muted);margin-bottom:6px"></div>
     <button id="printSheetsBtn" class="sb-btn blue" onclick="printCoverSheets()">🖨 Print Cover Sheets</button>
+    <button id="wordExamsBtn" class="sb-btn ghost" style="display:none" onclick="saveWordExams()">⬇ Save Word Exams</button>
   </div>
 
   <div class="sb-sec" id="followUpSec" style="display:none;flex-shrink:0">
@@ -2464,8 +2465,16 @@ async function handlePdfZip(file) {
     const zip = await JSZip.loadAsync(arrayBuf);
 
     // Get all PDF files inside
+    // Each booking sits in its own folder with the instructor's uploaded exam
+    // files beside its cover sheet, so note what else is in that folder.
+    const folderOf = n => n.indexOf('/') >= 0 ? n.slice(0, n.lastIndexOf('/')) : '';
+    const siblingsOf = {};
+    Object.values(zip.files).filter(f => !f.dir).forEach(f => {
+      (siblingsOf[folderOf(f.name)] = siblingsOf[folderOf(f.name)] || []).push(f.name);
+    });
+
     const topPdfs = Object.values(zip.files).filter(f => !f.dir && f.name.toLowerCase().endsWith('.pdf'));
-    const pdfFiles = topPdfs.map(f => ({ file: f, name: f.name, inner: null }));
+    const pdfFiles = topPdfs.map(f => ({ file: f, name: f.name, inner: null, sibs: siblingsOf[folderOf(f.name)] || [] }));
 
     // Some exports bundle a second .zip of further cover sheets alongside the
     // loose ones. Those were being skipped entirely, losing every booking that
@@ -2476,9 +2485,14 @@ async function handlePdfZip(file) {
     for (const iz of innerZips) {
       try {
         const nested = await JSZip.loadAsync(await iz.async('arraybuffer'));
+        const nsibs = {};
+        Object.values(nested.files).filter(nf => !nf.dir).forEach(nf => {
+          (nsibs[folderOf(nf.name)] = nsibs[folderOf(nf.name)] || []).push(nf.name);
+        });
         Object.values(nested.files)
           .filter(nf => !nf.dir && nf.name.toLowerCase().endsWith('.pdf'))
-          .forEach(nf => pdfFiles.push({ file: nf, name: nf.name, inner: iz.name }));
+          .forEach(nf => pdfFiles.push({ file: nf, name: nf.name, inner: iz.name,
+                                         sibs: nsibs[folderOf(nf.name)] || [] }));
       } catch (e) { console.warn('could not read nested zip', iz.name, e); }
     }
 
@@ -2538,10 +2552,25 @@ async function handlePdfZip(file) {
       // date printed on the sheet so it can still be printed for its day.
       {
         const rec = findRecord(studentName, dateStr, startHour, startMin);
+        // The exam files that belong with this sheet. The export numbers them
+        // _1, _2, _3 in the order the instructor listed them, so keep that order.
+        const ordOf = n => { const m = n.match(/_(\d+)\.[A-Za-z0-9]+$/); return m ? +m[1] : 9999; };
+        // Only a booking's OWN folder holds its exam files. In a flat export
+        // every sheet shares the root folder, so without this check each sheet
+        // would treat all the others as its attachments and print them.
+        const myFolder = src.name.indexOf('/') >= 0 ? src.name.slice(0, src.name.lastIndexOf('/')) : '';
+        const ownFolder = myFolder && myFolder.split('/').pop() === fname;
+        const atts = (ownFolder ? (src.sibs || []) : [])
+          .filter(n => n !== src.name)
+          .sort((x, y) => ordOf(x) - ordOf(y) || x.localeCompare(y))
+          .map(n => ({ entry: n, name: n.split('/').pop(),
+                       printable: /\.pdf$/i.test(n) }));
+
         coverSheets.push({
           zipId:  zipId,                        // which dropped file it came from
           entry:  src.name,                     // path inside the zip
           inner:  src.inner,                    // the nested zip it came from, if any
+          atts:   atts,                         // exam files to print behind it
           name:   fname,
           date:   rec ? rec.date   : sheetDate(text),
           status: rec ? rec.status : 'approved',
@@ -2692,7 +2721,20 @@ function parseBookingFilename(fname) {
   return { studentName, dateStr, startHour, startMin };
 }
 
-async function extractPdfText(arrayBuffer) {
+// Read only the first few pages. Newer exports merge the exam into the cover
+// sheet PDF, so a sheet can run to 20+ pages — but everything parsed here (the
+// faculty block, the course, the EXAM CONTENT list) is at the front. Reading
+// the whole exam as well is slow, memory-hungry, and risks an exam's own words
+// being mistaken for cover-sheet fields.
+const COVER_SHEET_PAGES = 8;   // hard ceiling, rarely reached
+
+// The cover sheet has been seen to run to three pages, with the faculty block
+// on the last of them, so a fixed one- or two-page read would lose it. Read on
+// until that block appears, then stop — which on a sheet with a 21-page exam
+// merged behind it means reading one page instead of twenty-one.
+const FACULTY_BLOCK = /Name\s*:?\s*[A-Za-z][A-Za-z.'\-]*(?:\s+[A-Za-z][A-Za-z.'\-]*){0,3}?\s*[-\u2013\u2014]\s*[a-zA-Z0-9._%+\-]+@/;
+
+async function extractPdfText(arrayBuffer, maxPages) {
   // Each document must be released. PDF.js holds every one it opens — along
   // with its worker-side data — until destroy() is called, so reading a few
   // hundred cover sheets in one pass otherwise grows until the tab is killed.
@@ -2701,11 +2743,15 @@ async function extractPdfText(arrayBuffer) {
     if (typeof pdfjsLib === 'undefined') return '';
     pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
     let items = [];
-    for (let p = 1; p <= pdf.numPages; p++) {
+    const last = Math.min(pdf.numPages, maxPages || COVER_SHEET_PAGES);
+    for (let p = 1; p <= last; p++) {
       const page = await pdf.getPage(p);
       const content = await page.getTextContent();
       items = items.concat(content.items.map(i => i.str));
       try { page.cleanup(); } catch (e) {}
+      // Everything parsed here sits at or before the faculty block; once it has
+      // been read there is nothing further to gain from the exam behind it.
+      if (p >= 2 && FACULTY_BLOCK.test(items.join(' '))) break;
     }
     return items.join(' ');
   } catch (e) {
@@ -3166,12 +3212,85 @@ function renderPrintSheetsButton() {
   if (!coverSheets.length) { if (wrap) wrap.style.display = 'none'; return; }
   if (wrap) wrap.style.display = 'block';
   const n = coverSheetsForDate(currentDate).length;
+  const dayList = coverSheetsForDate(currentDate);
+  const wordCount = dayList.reduce((n, c) => n + (c.atts || []).filter(a => !a.printable).length, 0);
+  const wb = document.getElementById('wordExamsBtn');
+  if (wb) {
+    wb.style.display = wordCount ? 'flex' : 'none';
+    wb.textContent = `⬇ Save Word Exams (${wordCount})`;
+  }
+  const withAtt = dayList.filter(c => (c.atts || []).length).length;
   el.textContent = `🖨 Print Cover Sheets (${n})`;
+  const note2 = document.getElementById('printSheetsNote');
+  if (note2 && n && withAtt) note2.dataset.att = withAtt;
   el.style.opacity = n ? '1' : '.45';
   const note = document.getElementById('printSheetsNote');
+  const withExams = coverSheetsForDate(currentDate).filter(c => (c.atts || []).length).length;
   if (note) note.textContent = n
-    ? `Approved sheets for ${fmtDateLabel(currentDate)}.`
+    ? `Approved sheets for ${fmtDateLabel(currentDate)}` +
+      (withExams ? ` · ${withExams} with the exam attached behind it.` : '.')
     : `No approved cover sheets loaded for ${fmtDateLabel(currentDate)}.`;
+}
+
+// A visible marker where a Word exam would have gone.
+async function addMissingExamPage(doc, sheetName, fileName) {
+  const page = doc.addPage([612, 792]);
+  const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+  const reg  = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const red  = PDFLib.rgb(0.75, 0.16, 0.10);
+  const grey = PDFLib.rgb(0.35, 0.35, 0.4);
+  const student = sheetName.split('_').slice(0, -3).join(' ');
+
+  page.drawRectangle({ x: 40, y: 430, width: 532, height: 240,
+    borderColor: red, borderWidth: 3, color: PDFLib.rgb(0.99, 0.94, 0.93) });
+  page.drawText('EXAM NOT INCLUDED', { x: 70, y: 610, size: 26, font: bold, color: red });
+  page.drawText('This exam is a Word file and could not be merged into this', { x: 70, y: 572, size: 12, font: reg, color: grey });
+  page.drawText('print job. Open it from the ZIP and print it for this student.', { x: 70, y: 554, size: 12, font: reg, color: grey });
+  page.drawText('Student', { x: 70, y: 510, size: 10, font: bold, color: grey });
+  page.drawText(student, { x: 70, y: 490, size: 16, font: bold, color: PDFLib.rgb(0.1,0.12,0.18) });
+  page.drawText('File', { x: 70, y: 462, size: 10, font: bold, color: grey });
+  page.drawText(fileName.slice(0, 60), { x: 70, y: 444, size: 13, font: reg, color: PDFLib.rgb(0.1,0.12,0.18) });
+  return page;
+}
+
+// What went into the print job, and what could not.
+// Save the day's Word exams so they can be printed from Word.
+async function saveWordExams() {
+  const sheets = coverSheetsForDate(currentDate);
+  const jobs = [];
+  sheets.forEach(sh => (sh.atts || []).forEach(a => { if (!a.printable) jobs.push({ sh, a }); }));
+  if (!jobs.length) { showNotif('No Word exams for this day.'); return; }
+
+  showNotif(`Saving ${jobs.length} Word exam${jobs.length !== 1 ? 's' : ''}...`);
+  const cache = {};
+  let saved = 0;
+  for (const { sh, a } of jobs) {
+    const f = coverSheetZips[sh.zipId];
+    if (!f) continue;
+    if (!cache[sh.zipId]) cache[sh.zipId] = await JSZip.loadAsync(f);
+    const e = cache[sh.zipId].file(a.entry);
+    if (!e) continue;
+    const blob = await e.async('blob');
+    const url  = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const who  = sh.name.split('_').slice(0, -3).join('_');
+    link.href = url; link.download = who + ' - ' + a.name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    saved++;
+    await new Promise(r => setTimeout(r, 250));   // let the browser keep up
+  }
+  showNotif(`${saved} Word exam${saved !== 1 ? 's' : ''} saved to Downloads.`);
+}
+
+function printSummary(sheetCount, attachedPages, unprintable) {
+  let msg = `${sheetCount} cover sheet${sheetCount !== 1 ? 's' : ''}`;
+  if (attachedPages) msg += ` + ${attachedPages} exam page${attachedPages !== 1 ? 's' : ''}`;
+  msg += '.';
+  if (unprintable.length) {
+    const who = [...new Set(unprintable.map(u => u.student.split('_').slice(0, -3).join(' ')))];
+    msg += ` ${unprintable.length} Word file${unprintable.length !== 1 ? 's' : ''} could not be merged (${who.slice(0, 2).join(', ')}${who.length > 2 ? ' +' + (who.length - 2) : ''}) — print those from the zip.`;
+  }
+  return msg;
 }
 
 async function printCoverSheets() {
@@ -3193,6 +3312,8 @@ async function printCoverSheets() {
     // Re-open the zip and pull just these sheets, rather than having held
     // every PDF in memory since the drop.
     const zipCache = {}, nestedCache = {};
+    let attachedPages = 0;
+    const unprintable = [];      // Word files pdf-lib cannot merge
     const out = await PDFLib.PDFDocument.create();
     for (const sh of sheets) {
       const srcFile = coverSheetZips[sh.zipId];
@@ -3215,6 +3336,28 @@ async function printCoverSheets() {
       const src   = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
       const pages = await out.copyPages(src, src.getPageIndices());
       pages.forEach(pg => out.addPage(pg));
+
+      // then the exam itself, so each student comes out as one packet
+      for (const att of (sh.atts || [])) {
+        if (!att.printable) {
+          // A Word file cannot be merged into a PDF. Put a marker page in its
+          // place so the gap is visible in the stack — a cover sheet with the
+          // exam silently missing is the worst thing this could produce.
+          unprintable.push({ student: sh.name, file: att.name });
+          await addMissingExamPage(out, sh.name, att.name);
+          continue;
+        }
+        const ae = holder.file(att.entry);
+        if (!ae) continue;
+        try {
+          const adoc = await PDFLib.PDFDocument.load(await ae.async('arraybuffer'), { ignoreEncryption: true });
+          const apgs = await out.copyPages(adoc, adoc.getPageIndices());
+          apgs.forEach(pg => out.addPage(pg));
+          attachedPages += adoc.getPageCount();
+        } catch (e) {
+          unprintable.push({ student: sh.name, file: att.name });
+        }
+      }
     }
     if (!out.getPageCount()) { showNotif('Could not read those sheets from the zip.'); return; }
     const merged = await out.save();
@@ -3231,7 +3374,7 @@ async function printCoverSheets() {
       tab.addEventListener ? tab.addEventListener('load', ask) : null;
       setTimeout(ask, 1200);                       // some viewers never fire load
       setTimeout(() => URL.revokeObjectURL(url), 120000);
-      showNotif(`${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''} opened — print from that tab if the dialog does not appear.`);
+      showNotif(printSummary(sheets.length, attachedPages, unprintable) + ' Print from that tab if the dialog does not appear.');
     } else {
       // Pop-up blocked: fall back to a hidden frame, then to a download
       const frame = document.createElement('iframe');
@@ -3247,7 +3390,7 @@ async function printCoverSheets() {
         setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120000);
       };
       document.body.appendChild(frame);
-      showNotif(`${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''} ready — allow pop-ups for a print preview.`);
+      showNotif(printSummary(sheets.length, attachedPages, unprintable) + ' Allow pop-ups for a print preview.');
     }
   } catch (e) {
     showNotif('Could not build the print file: ' + e.message);
