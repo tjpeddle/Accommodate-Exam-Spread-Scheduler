@@ -8,6 +8,7 @@
 <title>OARS Exam Scheduler — HPU Testing Center</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <style>
@@ -230,6 +231,8 @@ table.sched td.office-cell { background: #fafbff; }
 .et-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; vertical-align:middle; flex-shrink:0; }
 .et-btn { display:inline-flex;align-items:center;font-size:9px;font-family:var(--mono);font-weight:700;letter-spacing:.6px;padding:2px 6px;border-radius:4px;cursor:pointer;border:1px solid transparent;line-height:1.4;margin-top:3px;transition:opacity .15s; }
 .et-btn:hover { opacity:.8; }
+.et-btn.att-yes { background:#e6f4ec; color:#1a7a4a; border-color:#9fd3b8; }
+.et-btn.att-no  { background:#fdf0e3; color:#b85c00; border-color:#f0c89a; }
 .et-paper  { background:#e8f0fe;border-color:#4285f4;color:#1a5fcc; }
 .et-online { background:#e6f4ea;border-color:#34a853;color:#1a7a3a; }
 .et-unset  { background:var(--bg);border-color:var(--border);color:var(--muted); }
@@ -411,6 +414,59 @@ table.sched td.office-cell { background: #fafbff; }
     <div id="unclearInstructorsList" style="max-height:200px;overflow-y:auto;margin-bottom:8px;"></div>
     <button id="exportUnclearBtn" onclick="exportUnclearInstructorsDoc()" style="width:100%;padding:6px 10px;background:#b85c00;color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">⬇ Export Instructor Emails</button>
     <button onclick="clearEmailHistory()" style="margin-top:5px;width:100%;padding:5px;background:transparent;border:1px solid var(--border2);border-radius:6px;color:var(--muted);font-size:10px;cursor:pointer;font-family:var(--mono)" onmouseover="this.style.borderColor='#c0281a';this.style.color='#c0281a'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--muted)'">↺ Clear Email History</button>
+  </div>
+
+  <div class="sb-sec" id="printSheetsWrap" style="display:none;flex-shrink:0">
+    <div class="sb-title">Print Cover Sheets</div>
+    <div id="printSheetsNote" style="font-size:10px;color:var(--muted);margin-bottom:6px"></div>
+    <button id="printSheetsBtn" onclick="printCoverSheets()" style="width:100%;padding:7px 10px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer;letter-spacing:.5px;text-transform:uppercase">🖨 Print Cover Sheets</button>
+  </div>
+
+  <div class="sb-sec" id="followUpSec" style="display:none;flex-shrink:0">
+    <div class="sb-title">Instructor Follow-Up</div>
+    <div style="font-size:10px;color:var(--muted);margin-bottom:4px">⧉ copies addresses · ⇩ exports a Word list</div>
+      <div id="fu_no-format" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:600;color:var(--text)">❓ Format Not Indicated</div>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
+        </div>
+        <span onclick="copyFollowUpEmails('no-format')" title="Copy addresses"
+          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
+          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
+          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#10697;</span>
+        <span onclick="exportFollowUpDoc('no-format')" title="Export Word doc"
+          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
+          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
+          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#8681;</span>
+      </div>
+      <div id="fu_paper-no-exam" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:600;color:var(--text)">⚠ Paper — No Exam Received</div>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
+        </div>
+        <span onclick="copyFollowUpEmails('paper-no-exam')" title="Copy addresses"
+          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
+          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
+          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#10697;</span>
+        <span onclick="exportFollowUpDoc('paper-no-exam')" title="Export Word doc"
+          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
+          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
+          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#8681;</span>
+      </div>
+      <div id="fu_pending-noinfo" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:11px;font-weight:600;color:var(--text)">⏳ Pending — No Exam Info</div>
+          <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
+        </div>
+        <span onclick="copyFollowUpEmails('pending-noinfo')" title="Copy addresses"
+          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
+          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
+          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#10697;</span>
+        <span onclick="exportFollowUpDoc('pending-noinfo')" title="Export Word doc"
+          style="cursor:pointer;border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11px;color:var(--muted)"
+          onmouseover="this.style.color='var(--accent)';this.style.borderColor='var(--accent)'"
+          onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--border)'">&#8681;</span>
+      </div>
   </div>
 
   <div class="sb-sec" id="pendingInstructorsSec" style="display:none;flex-shrink:0">
@@ -633,6 +689,21 @@ let seenBookings  = {};
 // student|date -> ISO first seen. Needed to tell a brand-new request from a
 // booking that merely moved to another time, which would otherwise look new.
 let seenStudentDates = {};
+// etKey -> true once the paper exam has actually been received. Set from the
+// cover sheet's attachment section when one is present, otherwise ticked off by
+// hand on the card. Absent means "not received", which is the state worth
+// chasing, so the reminder list shrinks as exams come in.
+let examAttached     = {};
+// etKey -> false when the cover sheet printed an empty Exam Information section,
+// i.e. the instructor has not filled the exam form in yet.
+let examInfoFiled    = {};
+// An index of the last cover-sheet ZIP, plus the dropped file itself. Only the
+// index is held in memory: keeping every PDF's bytes costs tens of megabytes
+// and crashed the tab on a 460-booking export, so the few sheets being printed
+// are pulled out of the file again at print time.
+// Session-only — a File reference does not survive a reload.
+let coverSheets      = [];   // { entry, name, date, status, ek }
+let coverSheetZipFile = null;
 // The subset currently flagged NEW, key -> ISO date it first appeared. Cleared
 // by "Mark all seen", not by the next upload, so a batch dropped in two files
 // (approved + pending) stays visible until it has been reviewed.
@@ -930,7 +1001,9 @@ function saveToLocalStorage() {
       rosterLinks,
       seenBookings,
       seenStudentDates,
-      newBookings
+      newBookings,
+      examAttached,
+      examInfoFiled
     };
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
   } catch(e) { console.warn('localStorage save failed:', e); }
@@ -1071,6 +1144,30 @@ function renderNeedsTypeSidebar() {
 
 function etKey(r) { return r.student + '|' + r.date + '|' + (r.slot || r.officeRoom || r.room || ''); }
 
+// Has the paper exam actually arrived? Toggled on the card, or set from the
+// cover sheet when its attachment section says so.
+// The sub-row under PAPER: has the physical exam been handed in yet?
+function attachChip(key) {
+  const on = isAttached(key);
+  const names = Array.isArray(examAttached[key]) ? examAttached[key] : [];
+  const tip = on
+    ? (names.length ? 'Received: ' + names.join(', ') : 'Paper exam received')
+    : 'No paper exam yet — click when it arrives';
+  return `<div style="margin-top:2px">
+    <span class="et-btn ${on ? 'att-yes' : 'att-no'}" title="${escH(tip)}"
+      onclick="event.stopPropagation();toggleAttached('${escJS(key)}')">${on ? '\u{1F4CE} ATTACHED' + (names.length > 1 ? ' \u00d7' + names.length : '') : '\u26A0 NO EXAM YET'}</span>
+  </div>`;
+}
+
+function toggleAttached(key) {
+  if (examAttached[key]) delete examAttached[key]; else examAttached[key] = true;
+  saveToLocalStorage();
+  renderGrid();
+  renderFollowUpSidebar();
+}
+
+function isAttached(key) { return !!examAttached[key]; }
+
 function setExamType(key, type) {
   const current = examTypes[key] || [];
   const arr = Array.isArray(current) ? current : [current]; // migrate old string values
@@ -1087,6 +1184,7 @@ function setExamType(key, type) {
   }
   saveToLocalStorage();
   renderGrid();
+  renderFollowUpSidebar();
   renderNeedsTypeSidebar();
   renderOnlineStudentsList();
 }
@@ -1138,6 +1236,8 @@ function clearHistory() {
   seenBookings = {};
   seenStudentDates = {};
   newBookings = {};
+  examAttached = {};
+  examInfoFiled = {};
   instructorRoster = {};
   allInstructorRows = [];
   uploadCount = { approved: 0, pending: 0 };
@@ -1160,6 +1260,8 @@ function restoreSessionBaseline() {
   seenBookings        = saved.seenBookings        || {};
   seenStudentDates    = saved.seenStudentDates    || {};
   newBookings         = saved.newBookings         || {};
+  examAttached        = saved.examAttached        || {};
+  examInfoFiled       = saved.examInfoFiled       || {};
 
   if (!saved.records || !saved.records.length) return;
 
@@ -1269,6 +1371,8 @@ function refreshUI() {
   renderNeedsTypeSidebar();
   renderOnlineStudentsList();
   renderPendingInstructorsSidebar();
+  renderFollowUpSidebar();
+  renderPrintSheetsButton();
   renderUnclearInstructorsSidebar();
   document.getElementById('exportBtn').disabled = allRecords.length === 0;
   const etb = document.getElementById('exportTypeBtn');
@@ -1428,7 +1532,7 @@ function updateDateTabs() {
   document.querySelectorAll('.date-tab').forEach(b => b.classList.toggle('active', b.textContent === fmtDateLabel(currentDate)));
 }
 
-function selectDate(d) { currentDate = d; updateDateTabs(); renderGrid(); }
+function selectDate(d) { currentDate = d; updateDateTabs(); renderGrid(); renderPrintSheetsButton(); }
 
 function setFilter(f) {
   currentFilter = f;
@@ -1625,7 +1729,7 @@ function renderGrid() {
           const etHtml = !student.removed ? `<div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">
             <span class="et-btn ${hasPaper?'et-paper':'et-unset'}" onclick="event.stopPropagation();setExamType('${ekJS}','paper')"><span class="et-dot ${hasPaper?'paper':'unset'}"></span>PAPER</span>
             <span class="et-btn ${hasOnline?'et-online':'et-unset'}" onclick="event.stopPropagation();setExamType('${ekJS}','online')"><span class="et-dot ${hasOnline?'online':'unset'}"></span>ONLINE</span>
-          </div>` : '';
+          </div>${hasPaper ? attachChip(ek) : ''}` : '';
           blocksHtml += `<div class="sb ${cls}" data-slot="${escH(student.slot||'')}" style="
               position:absolute;
               top:${topPx}px; height:${heightPx}px;
@@ -1692,7 +1796,7 @@ function renderGrid() {
           const etHtml2 = !student.removed ? `<div style="display:flex;gap:4px;margin-top:3px;flex-wrap:wrap">
             <span class="et-btn ${hasPaper2?'et-paper':'et-unset'}" onclick="event.stopPropagation();setExamType('${ek2JS}','paper')"><span class="et-dot ${hasPaper2?'paper':'unset'}"></span>PAPER</span>
             <span class="et-btn ${hasOnline2?'et-online':'et-unset'}" onclick="event.stopPropagation();setExamType('${ek2JS}','online')"><span class="et-dot ${hasOnline2?'online':'unset'}"></span>ONLINE</span>
-          </div>` : '';
+          </div>${hasPaper2 ? attachChip(ek2) : ''}` : '';
           blocksHtml += `<div class="sb ${cls}" data-slot="${escH(student.officeRoom||student.room||'')}" style="
               position:absolute;
               top:${topPx}px; height:${heightPx}px;
@@ -2119,12 +2223,20 @@ async function handlePdfZip(file) {
 
     // Get all PDF files inside
     const pdfFiles = Object.values(zip.files).filter(f => !f.dir && f.name.toLowerCase().endsWith('.pdf'));
+    // Newer exports also carry the instructors' uploaded exam files (.docx and
+    // the like) next to each cover sheet. They are not walked below, so count
+    // them here to report honestly.
+    const nonPdfUploads = Object.values(zip.files)
+      .filter(f => !f.dir && !f.name.toLowerCase().endsWith('.pdf')).length;
     if (!pdfFiles.length) { showNotif('No PDFs found in zip.'); prog.style.display='none'; return; }
 
     // Reset unclear instructors for this ZIP, but ACCUMULATE allInstructorRows across ZIPs
     unclearInstructors = {};
+    coverSheets = [];          // this ZIP replaces whatever was held before
+    coverSheetZipFile = file;  // kept so its sheets can be pulled again to print
 
     let setCount = 0, skippedPaper = 0, skippedUnknown = 0, noMatch = 0;
+    let attachmentFiles = nonPdfUploads;
     const skippedNames = [];
     const noMatchNames = [];
 
@@ -2136,6 +2248,13 @@ async function handlePdfZip(file) {
 
       // Parse name + date from filename e.g. Austin_Fluhr_2026-04-24_08_00.pdf
       const fname = f.name.split('/').pop().replace('.pdf','');
+
+      // Newer exports put each booking in its own folder together with the exam
+      // files the instructor uploaded. Those files are not cover sheets: parsing
+      // them would invent blank instructor rows and drop real exams into the
+      // print stack. A cover sheet is the one named Student_YYYY-MM-DD_HH_MM.
+      if (!/_\d{4}-\d{2}-\d{2}_\d{2}_\d{2}$/.test(fname)) { attachmentFiles++; continue; }
+
       const { studentName, dateStr, startHour, startMin } = parseBookingFilename(fname);
 
       // Extract PDF text
@@ -2146,6 +2265,20 @@ async function handlePdfZip(file) {
       const format = detectExamFormat(text);
 
       // Collect instructor row for Excel export (all PDFs, accumulates across ZIPs)
+      // Keep every sheet for reprinting, whether or not its instructor parsed.
+      // Match it to a booking when possible; otherwise fall back to the testing
+      // date printed on the sheet so it can still be printed for its day.
+      {
+        const rec = findRecord(studentName, dateStr, startHour, startMin);
+        coverSheets.push({
+          entry:  f.name,                       // path inside the zip
+          name:   fname,
+          date:   rec ? rec.date   : sheetDate(text),
+          status: rec ? rec.status : 'approved',
+          ek:     rec ? etKey(rec) : null
+        });
+      }
+
       const instrInfo2 = extractInstructorInfo(text);
       const classLen   = extractClassLength(text);
       const courseName = extractCourse(text);
@@ -2177,6 +2310,12 @@ async function handlePdfZip(file) {
           const ek = etKey(linkRec);
           if (!rosterLinks[lk]) rosterLinks[lk] = [];
           if (!rosterLinks[lk].includes(ek)) rosterLinks[lk].push(ek);
+
+          // Did the instructor fill the exam form in, and has the paper exam
+          // itself been handed in? Both come off this sheet.
+          examInfoFiled[ek] = examSubmitted;
+          if (extractAttachment(text)) examAttached[ek] = attachmentNames(text);
+          else delete examAttached[ek];
         }
       }
 
@@ -2235,6 +2374,8 @@ async function handlePdfZip(file) {
     mergeRosterFromSheets();
     renderInstructorSidebar();
     renderPendingInstructorsSidebar();   // cover sheets just named more instructors
+    renderFollowUpSidebar();
+    renderPrintSheetsButton();
 
     // Show summary
     summary.style.display = 'block';
@@ -2244,6 +2385,7 @@ async function handlePdfZip(file) {
       <div style="color:#4285f4;font-weight:700">✓ ${skippedPaper} set to PAPER</div>
       ${skippedUnknown ? `<div style="color:var(--muted)">${skippedUnknown} format unclear</div>` : ''}
       ${noMatch ? `<div style="color:#b85c00">${noMatch} no grid match</div>` : ''}
+      ${attachmentFiles ? `<div style="color:#1a7a4a">📎 ${attachmentFiles} uploaded exam file${attachmentFiles !== 1 ? 's' : ''} in the zip</div>` : ''}
       ${noMatchNames.length ? `<div style="margin-top:4px;color:var(--muted);font-size:9px">${noMatchNames.slice(0,5).map(n=>escH(n)).join('<br>')}${noMatchNames.length>5?`<br>+${noMatchNames.length-5} more`:''}</div>` : ''}
     `;
 
@@ -2326,6 +2468,35 @@ function extractClassLength(text) {
   const mB = text.match(/how much time will the entire class have[^?]*\?\s*(\d+)/i);
   if (mB) return parseInt(mB[1]);
   return null;
+}
+
+// Once an instructor uploads the exam, the cover sheet prints an "EXAM CONTENT"
+// section listing the files, between the Supervisor line and the footer. When
+// nothing has been uploaded the section is not printed at all — checked against
+// a 460-booking export: all 68 sheets carrying the section had files listed,
+// none were empty, and exactly 68 booking folders held attachment files.
+// Returns true with the file names, or false.
+function extractAttachment(text) {
+  if (!text) return false;
+  const m = text.match(/EXAM\s+CONTENT\b/i);
+  if (!m) return false;
+  const after = text.slice(m.index + m[0].length);
+  const stop  = after.search(/Testing\s+Room\s+Booking/i);
+  const body  = (stop >= 0 ? after.slice(0, stop) : after).trim();
+  return body.length > 0;
+}
+
+// The file names listed under EXAM CONTENT, for showing what arrived.
+function attachmentNames(text) {
+  if (!text) return [];
+  const m = text.match(/EXAM\s+CONTENT\b/i);
+  if (!m) return [];
+  const after = text.slice(m.index + m[0].length);
+  const stop  = after.search(/Testing\s+Room\s+Booking/i);
+  const body  = (stop >= 0 ? after.slice(0, stop) : after).trim();
+  // Names run together with no separator, so split on the extensions themselves
+  const out = body.match(/[^\s].*?\.(?:pdf|docx?|pptx?|xlsx?|zip|rtf|txt|pages)\b/gi);
+  return out ? out.map(x => x.trim()) : (body ? [body] : []);
 }
 
 function extractCourse(text) {
@@ -2618,6 +2789,251 @@ async function exportPendingInstructorsDoc() {
   } catch (e) {
     showNotif('Could not build the Word file: ' + e.message);
   }
+}
+
+// ══════════════════════════════════════════════════
+// INSTRUCTOR FOLLOW-UP LISTS
+// Three chase lists, each grouped by instructor so they can be emailed.
+//   paper-no-exam : approved, marked PAPER, no paper exam received yet
+//   no-format     : approved, but nobody has said whether it is paper or online
+//   pending-noinfo: still pending and the exam information form is not filled in
+// ══════════════════════════════════════════════════
+const FOLLOWUP_KINDS = {
+  'paper-no-exam': {
+    label: 'Paper — No Exam Received',
+    title: 'Approved Paper Exams Not Yet Received',
+    blurb: 'Approved and marked paper, but the exam itself has not come in.',
+    match: r => {
+      if (r.status !== 'approved') return false;
+      const v = examTypes[etKey(r)];
+      const arr = Array.isArray(v) ? v : (v ? [v] : []);
+      return arr.includes('paper') && !isAttached(etKey(r));
+    }
+  },
+  'no-format': {
+    label: 'Format Not Indicated',
+    title: 'Approved Exams With No Format Given',
+    blurb: 'Approved, but not marked paper or online by anyone yet.',
+    match: r => {
+      if (r.status !== 'approved') return false;
+      const v = examTypes[etKey(r)];
+      const arr = Array.isArray(v) ? v : (v ? [v] : []);
+      return arr.length === 0;
+    }
+  },
+  'pending-noinfo': {
+    label: 'Pending — No Exam Info',
+    title: 'Pending Exams With No Exam Information Filed',
+    blurb: 'Not approved, and the exam information form has not been filled in.',
+    match: r => r.status === 'pending' && examInfoFiled[etKey(r)] !== true
+  }
+};
+
+function followUpGroups(kind) {
+  const spec = FOLLOWUP_KINDS[kind];
+  const byEmail = new Map();
+  const orphans = [];
+
+  allRecords.forEach(r => {
+    if (r.removed || !spec.match(r)) return;
+    const who = instructorFor(r);
+    if (!who || !who.email) { orphans.push(r); return; }
+    const key = who.email.toLowerCase();
+    let g = byEmail.get(key);
+    if (!g) { g = { name: who.name || '', email: who.email, students: [] }; byEmail.set(key, g); }
+    if (!g.name && who.name) g.name = who.name;
+    const stamp = etKey(r);
+    if (!g.students.some(x => x.stamp === stamp)) {
+      g.students.push({ stamp, student: r.student, date: r.date, time: r.startRaw || '', course: r.course || '' });
+    }
+  });
+
+  const groups = [...byEmail.values()].sort((a, b) =>
+    lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
+  groups.forEach(g => g.students.sort((a, b) => a.student.localeCompare(b.student)));
+  return { groups, orphanStudents: [...new Set(orphans.map(r => r.student))] };
+}
+
+// ── Print the cover sheets for the day on screen ──────────────────────────
+// Merged into one PDF so it is a single print job rather than N of them.
+function coverSheetsForDate(dateStr) {
+  return coverSheets.filter(c => c.date === dateStr && c.status === 'approved');
+}
+
+function renderPrintSheetsButton() {
+  const el = document.getElementById('printSheetsBtn');
+  if (!el) return;
+  const wrap = document.getElementById('printSheetsWrap');
+  if (!coverSheets.length) { if (wrap) wrap.style.display = 'none'; return; }
+  if (wrap) wrap.style.display = 'block';
+  const n = coverSheetsForDate(currentDate).length;
+  el.textContent = `🖨 Print Cover Sheets (${n})`;
+  el.style.opacity = n ? '1' : '.45';
+  const note = document.getElementById('printSheetsNote');
+  if (note) note.textContent = n
+    ? `Approved sheets for ${fmtDateLabel(currentDate)}.`
+    : `No approved cover sheets loaded for ${fmtDateLabel(currentDate)}.`;
+}
+
+async function printCoverSheets() {
+  if (!coverSheets.length) {
+    showNotif('Drop the cover-sheet ZIP first — it is not kept after a reload.');
+    return;
+  }
+  const sheets = coverSheetsForDate(currentDate);
+  if (!sheets.length) { showNotif(`No approved cover sheets for ${fmtDateLabel(currentDate)}.`); return; }
+  if (typeof PDFLib === 'undefined') { showNotif('The PDF library did not load — check the connection and reload.'); return; }
+
+  if (!coverSheetZipFile) { showNotif('Drop the cover-sheet ZIP again to print.'); return; }
+
+  showNotif(`Building ${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''}...`);
+  try {
+    // Student order, so the stack matches the way the day is worked through
+    sheets.sort((a, b) => a.name.localeCompare(b.name));
+
+    // Re-open the zip and pull just these sheets, rather than having held
+    // every PDF in memory since the drop.
+    const zip = await JSZip.loadAsync(coverSheetZipFile);
+    const out = await PDFLib.PDFDocument.create();
+    for (const sh of sheets) {
+      const entry = zip.file(sh.entry);
+      if (!entry) continue;
+      const bytes = await entry.async('arraybuffer');
+      const src   = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+      const pages = await out.copyPages(src, src.getPageIndices());
+      pages.forEach(pg => out.addPage(pg));
+    }
+    if (!out.getPageCount()) { showNotif('Could not read those sheets from the zip.'); return; }
+    const merged = await out.save();
+    const blob = new Blob([merged], { type: 'application/pdf' });
+    const url  = URL.createObjectURL(blob);
+
+    // Print from a hidden frame so the page itself is untouched
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    frame.src = url;
+    frame.onload = () => {
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); }
+      catch (e) { window.open(url, '_blank'); }   // fall back to a tab if the frame refuses
+      setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 60000);
+    };
+    document.body.appendChild(frame);
+    showNotif(`${sheets.length} cover sheet${sheets.length !== 1 ? 's' : ''} ready to print.`);
+  } catch (e) {
+    showNotif('Could not build the print file: ' + e.message);
+  }
+}
+
+function renderFollowUpSidebar() {
+  const sec = document.getElementById('followUpSec');
+  if (!sec) return;
+  if (!allRecords.length) { sec.style.display = 'none'; return; }
+  sec.style.display = 'block';
+
+  Object.keys(FOLLOWUP_KINDS).forEach(kind => {
+    const { groups, orphanStudents } = followUpGroups(kind);
+    const exams = groups.reduce((n, g) => n + g.students.length, 0);
+    const el = document.getElementById('fu_' + kind);
+    if (!el) return;
+    el.querySelector('.fu-count').textContent =
+      groups.length ? `${groups.length} instr · ${exams} exam${exams !== 1 ? 's' : ''}` : 'none';
+    el.querySelector('.fu-orphan').textContent =
+      orphanStudents.length ? `${orphanStudents.length} unmatched` : '';
+    el.style.opacity = groups.length || orphanStudents.length ? '1' : '.45';
+  });
+}
+
+function copyFollowUpEmails(kind) {
+  const { groups } = followUpGroups(kind);
+  if (!groups.length) { showNotif('Nobody on that list right now.'); return; }
+  const list = groups.map(g => g.email).join('; ');
+  const done = () => showNotif(`${groups.length} address${groups.length !== 1 ? 'es' : ''} copied — paste into the To: field.`);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(list).then(done).catch(() => fallbackCopy(list, done));
+  } else { fallbackCopy(list, done); }
+}
+
+async function exportFollowUpDoc(kind) {
+  const spec = FOLLOWUP_KINDS[kind];
+  const { groups, orphanStudents } = followUpGroups(kind);
+  if (!groups.length && !orphanStudents.length) { showNotif('Nobody on that list right now.'); return; }
+
+  const emails    = groups.map(g => g.email);
+  const examCount = groups.reduce((n, g) => n + g.students.length, 0);
+  const dateLabel = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const mono  = t => `<w:r><w:rPr><w:rFonts w:ascii="Courier New" w:hAnsi="Courier New"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${escXml(t)}</w:t></w:r>`;
+  const para  = runs => `<w:p>${runs}</w:p>`;
+  const blank = '<w:p><w:r><w:t> </w:t></w:r></w:p>';
+
+  let body = `
+    <w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:t>${escXml(spec.title)}</w:t></w:r></w:p>
+    <w:p><w:r><w:rPr><w:color w:val="888888"/><w:sz w:val="18"/></w:rPr><w:t>${escXml(spec.blurb)}</w:t></w:r></w:p>
+    <w:p><w:r><w:rPr><w:color w:val="888888"/><w:sz w:val="18"/></w:rPr><w:t>Generated ${escXml(dateLabel)} · ${groups.length} instructor${groups.length !== 1 ? 's' : ''} · ${examCount} exam${examCount !== 1 ? 's' : ''}</w:t></w:r></w:p>
+    ${blank}`;
+
+  if (emails.length) {
+    body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>All Addresses (paste into To:)</w:t></w:r></w:p>
+      ${para(mono(emails.join('; ')))}${blank}
+      <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>By Instructor</w:t></w:r></w:p>`;
+    groups.forEach(g => {
+      body += `<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escXml(g.name || '(name not read)')}</w:t></w:r>` +
+              `<w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">  ${escXml(g.email)}</w:t></w:r></w:p>`;
+      g.students.forEach(st => {
+        body += para(mono(`    ${st.student} — ${st.date}${st.time ? ' at ' + st.time : ''}${st.course ? ' — ' + st.course : ''}`));
+      });
+      body += blank;
+    });
+  }
+
+  if (orphanStudents.length) {
+    body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>No Instructor Identified</w:t></w:r></w:p>` +
+            para(mono(orphanStudents.join(', '))) +
+            para(`<w:r><w:rPr><w:color w:val="888888"/><w:sz w:val="18"/></w:rPr><w:t>These students' cover sheets were not in the ZIP, so no instructor could be matched.</w:t></w:r>`);
+  }
+
+  await buildAndDownloadDocx(body, `${kind}_${new Date().toISOString().slice(0,10)}.docx`);
+  showNotif(`Exported ${groups.length} instructor${groups.length !== 1 ? 's' : ''} · ${examCount} exam${examCount !== 1 ? 's' : ''}.`);
+}
+
+// Shared .docx packaging, so the follow-up exports and the pending export agree
+async function buildAndDownloadDocx(body, filename) {
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:body>${body}<w:sectPr/></w:body></w:document>`;
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/>
+    <w:rPr><w:b/><w:sz w:val="36"/><w:color w:val="1a1f2e"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/>
+    <w:rPr><w:b/><w:sz w:val="24"/><w:color w:val="2655D4"/></w:rPr></w:style>
+</w:styles>`;
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`;
+  const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', contentTypesXml);
+  zip.file('_rels/.rels', rootRelsXml);
+  zip.file('word/document.xml', docXml);
+  zip.file('word/styles.xml', stylesXml);
+  zip.file('word/_rels/document.xml.rels', relsXml);
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
 }
 
 function renderUnclearInstructorsSidebar() {
@@ -2915,6 +3331,7 @@ function applyRosterToSchedule() {
 
   saveToLocalStorage();
   renderGrid();
+  renderFollowUpSidebar();
   renderNeedsTypeSidebar();
   renderOnlineStudentsList();
   updateStats();
