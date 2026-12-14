@@ -54,7 +54,12 @@ header {
 
 /* SIDEBAR */
 .sb-sec { padding: 16px 18px; border-bottom: 1px solid var(--border2); }
-.sb-title { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+.sb-title { font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
+             text-transform: uppercase; color: var(--text); margin-bottom: 10px;
+             display: flex; align-items: center; gap: 7px; }
+/* a short accent rule so each section reads as its own block */
+.sb-title::before { content: ''; width: 4px; height: 13px; border-radius: 2px;
+                    background: linear-gradient(180deg, #3f6ee6, #1e46b8); flex: 0 0 auto; }
 
 /* UPLOAD */
 .upload-card {
@@ -75,13 +80,34 @@ header {
 .uc-fname { font-size: 10px; color: var(--muted); margin-top: 3px; font-family: var(--mono); word-break: break-all; }
 
 /* STATS */
-.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.stat-box { background: var(--bg); border-radius: 7px; padding: 9px 11px; border: 1px solid var(--border2); }
-.stat-num { font-family: var(--mono); font-size: 20px; font-weight: 600; line-height: 1; margin-bottom: 2px; }
-.stat-num.a { color: var(--green); } .stat-num.p { color: var(--yellow); }
-.stat-num.c { color: var(--red); }   .stat-num.t { color: var(--accent); }
-.stat-num.r { color: var(--orange); }
-.stat-lbl { font-size: 9px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.8px; }
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Each tile carries its own tint and a coloured edge, so the numbers can be
+   told apart at a glance instead of being read one by one. */
+.stat-box {
+  position: relative; overflow: hidden;
+  background: var(--tile-bg, var(--bg));
+  border: 1px solid var(--tile-br, var(--border2));
+  border-radius: 10px; padding: 11px 12px 10px 14px;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.stat-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+                    background: var(--tile-ac, var(--border)); }
+.stat-box:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(16,24,48,.12); }
+.stat-num { font-family: var(--mono); font-size: 25px; font-weight: 800; line-height: 1;
+            margin-bottom: 3px; letter-spacing: -.5px; color: var(--tile-ac, var(--text)); }
+.stat-lbl { font-size: 9px; color: var(--muted); font-family: var(--mono);
+            text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+
+.stat-box.t { --tile-ac:#2655d4; --tile-bg:#eef3ff; --tile-br:#c8d8ff; }
+.stat-box.a { --tile-ac:#1a7a4a; --tile-bg:#e9f7f0; --tile-br:#bde3cf; }
+.stat-box.p { --tile-ac:#b8860b; --tile-bg:#fdf6e3; --tile-br:#ecdbab; }
+.stat-box.c { --tile-ac:#c0281a; --tile-bg:#fdecea; --tile-br:#f3c4be; }
+.stat-box.r { --tile-ac:#b85c00; --tile-bg:#fff2e4; --tile-br:#f0cfa6; }
+.stat-box.k { --tile-ac:#5f41b8; --tile-bg:#f1edfd; --tile-br:#d6cbf5; }
+/* a count of zero is not news — let it recede */
+.stat-box.zero { --tile-bg:var(--bg); --tile-br:var(--border2); }
+.stat-box.zero .stat-num { color: var(--muted); }
+.stat-box.zero::before { background: var(--border); }
 
 /* FILTERS */
 .filter-group { display: flex; flex-direction: column; gap: 5px; }
@@ -331,6 +357,86 @@ table.sched td.office-cell { background: #fafbff; }
 /* a count riding on the button */
 .sb-title { white-space: nowrap; }
 .sb-title > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Instructor follow-up cards ───────────────────────────────────────── */
+.fu-card {
+  position: relative; overflow: hidden;
+  border: 1px solid var(--fu-br); border-left: 5px solid var(--fu-ac);
+  border-radius: 10px; padding: 11px 12px 10px;
+  background: var(--fu-bg); margin-bottom: 9px;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.fu-card:hover { transform: translateY(-1px); box-shadow: 0 5px 14px rgba(16,24,48,.13); }
+.fu-card.amber  { --fu-ac:#b8860b; --fu-bg:#fdf7e6; --fu-br:#eadfb4; }
+.fu-card.red    { --fu-ac:#c0281a; --fu-bg:#fdeeec; --fu-br:#f2c6c0; }
+.fu-card.indigo { --fu-ac:#5f41b8; --fu-bg:#f2eefd; --fu-br:#d6cbf5; }
+/* nothing outstanding — stop shouting about it */
+.fu-card.clear  { --fu-ac:#1a7a4a; --fu-bg:#eef8f2; --fu-br:#c3e4d2; }
+
+.fu-head { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; }
+.fu-ico  { font-size: 15px; line-height: 1; }
+.fu-name { font-family: var(--mono); font-size: 11.5px; font-weight: 800;
+           letter-spacing: .4px; text-transform: uppercase; color: var(--fu-ac); }
+.fu-why  { font-size: 10.5px; color: var(--muted); line-height: 1.35; margin-bottom: 8px; }
+
+.fu-stats { display: flex; gap: 16px; margin-bottom: 9px; }
+.fu-stat  { display: flex; align-items: baseline; gap: 5px; }
+.fu-n     { font-family: var(--mono); font-size: 21px; font-weight: 800; line-height: 1;
+            color: var(--fu-ac); letter-spacing: -.5px; }
+.fu-u     { font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .7px;
+            text-transform: uppercase; color: var(--muted); }
+
+.fu-warn { font-family: var(--mono); font-size: 9.5px; font-weight: 700; color: #b85c00;
+           background: #fff3e3; border-radius: 5px; padding: 4px 7px; margin-bottom: 8px; display: none; }
+.fu-warn.show { display: block; }
+
+.fu-acts { display: flex; gap: 7px; }
+.fu-btn {
+  flex: 1; padding: 8px 6px; border: none; border-radius: 7px; cursor: pointer;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 800; letter-spacing: .5px;
+  text-transform: uppercase; color: #fff; background: var(--fu-ac);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 2px 4px rgba(16,24,48,.16);
+  transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+}
+.fu-btn:hover  { transform: translateY(-1px); filter: brightness(1.1) saturate(1.1);
+                 box-shadow: 0 4px 11px rgba(16,24,48,.24); }
+.fu-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 4px rgba(0,0,0,.2); }
+.fu-btn.alt    { background: transparent; color: var(--fu-ac);
+                 border: 1.5px solid var(--fu-ac); box-shadow: none; }
+.fu-btn.alt:hover { background: rgba(255,255,255,.75); }
+/* a card with nothing to chase should not invite clicking */
+.fu-card.clear .fu-btn { opacity: .45; }
+
+/* ── Cover-sheet drop zone ─────────────────────────────────────────────── */
+.pdf-drop {
+  position: relative; text-align: center; cursor: pointer;
+  border: 2px dashed #b9c6e6; border-radius: 12px;
+  padding: 18px 12px 16px;
+  background: linear-gradient(180deg, #f7faff, #eef3ff);
+  transition: border-color .15s ease, background .15s ease, transform .12s ease, box-shadow .15s ease;
+}
+.pdf-drop:hover {
+  border-color: var(--accent); transform: translateY(-1px);
+  background: linear-gradient(180deg, #eef3ff, #e2ebff);
+  box-shadow: 0 5px 16px rgba(38,85,212,.16);
+}
+/* clearly different while a file is over it, so the drop target is obvious */
+.pdf-drop.over {
+  border-color: var(--accent); border-style: solid;
+  background: linear-gradient(180deg, #e2ebff, #d2e0ff);
+  box-shadow: 0 0 0 4px rgba(38,85,212,.16), 0 6px 18px rgba(38,85,212,.22);
+  transform: scale(1.015);
+}
+.pdf-drop .pd-icon { font-size: 26px; line-height: 1; margin-bottom: 7px;
+                     filter: drop-shadow(0 2px 3px rgba(16,24,48,.18)); }
+.pdf-drop.over .pd-icon { transform: translateY(-2px); }
+.pdf-drop .pd-main { font-family: var(--mono); font-size: 12px; font-weight: 800;
+                     letter-spacing: .6px; text-transform: uppercase; color: var(--accent); }
+.pdf-drop .pd-sub  { font-size: 10.5px; color: var(--muted); margin-top: 3px; }
+.pdf-drop.loaded { border-style: solid; border-color: var(--green);
+                   background: linear-gradient(180deg,#f0fbf5,#e3f6ec); }
+.pdf-drop.loaded .pd-main { color: var(--green); }
+
 .sb-btn .pill {
   background: rgba(255,255,255,.26); border-radius: 20px;
   padding: 1px 7px; font-size: 10px; font-weight: 800; letter-spacing: .4px;
@@ -427,26 +533,24 @@ table.sched td.office-cell { background: #fafbff; }
   <div class="sb-sec">
     <div class="sb-title">Summary</div>
     <div class="stats-grid">
-      <div class="stat-box"><div class="stat-num t" id="sTotal">0</div><div class="stat-lbl">Total</div></div>
-      <div class="stat-box"><div class="stat-num a" id="sAppr">0</div><div class="stat-lbl">Approved</div></div>
-      <div class="stat-box"><div class="stat-num p" id="sPend">0</div><div class="stat-lbl">Pending</div></div>
-      <div class="stat-box"><div class="stat-num c" id="sConf">0</div><div class="stat-lbl">Conflicts</div></div>
-      <div class="stat-box"><div class="stat-num r" id="sRemv">0</div><div class="stat-lbl">Removed</div></div>
-      <div class="stat-box"><div class="stat-num" style="color:var(--accent)" id="sRooms">0</div><div class="stat-lbl">Rooms</div></div>
+      <div class="stat-box t" id="sTotalBox"><div class="stat-num" id="sTotal">0</div><div class="stat-lbl">Total</div></div>
+      <div class="stat-box a" id="sApprBox"><div class="stat-num" id="sAppr">0</div><div class="stat-lbl">Approved</div></div>
+      <div class="stat-box p" id="sPendBox"><div class="stat-num" id="sPend">0</div><div class="stat-lbl">Pending</div></div>
+      <div class="stat-box c" id="sConfBox"><div class="stat-num" id="sConf">0</div><div class="stat-lbl">Conflicts</div></div>
+      <div class="stat-box r" id="sRemvBox"><div class="stat-num" id="sRemv">0</div><div class="stat-lbl">Removed</div></div>
+      <div class="stat-box k" id="sRoomsBox"><div class="stat-num" id="sRooms">0</div><div class="stat-lbl">Rooms</div></div>
     </div>
   </div>
 
   <div class="sb-sec">
     <div class="sb-title">Auto-Set Online from PDFs</div>
-    <div id="pdfDropZone" onclick="document.getElementById('pdfZipInput').click()"
-      style="border:1.5px dashed var(--border);border-radius:8px;padding:10px 8px;text-align:center;cursor:pointer;background:var(--bg);transition:all .15s"
-      onmouseover="this.style.borderColor='#1a5fcc';this.style.background='#e8f0fe22'"
-      onmouseout="this.style.borderColor='var(--border)';this.style.background='var(--bg)'"
-      ondragover="event.preventDefault();this.style.borderColor='#1a5fcc'"
-      ondragleave="this.style.borderColor='var(--border)'"
-      ondrop="event.preventDefault();handlePdfZip(event.dataTransfer.files[0])">
-      <div style="font-size:18px;margin-bottom:3px">📦</div>
-      <div style="font-size:11px;color:var(--muted)">Drop booking PDFs .zip<br>or click to browse</div>
+    <div id="pdfDropZone" class="pdf-drop" onclick="document.getElementById('pdfZipInput').click()"
+      ondragover="event.preventDefault();this.classList.add('over')"
+      ondragleave="this.classList.remove('over')"
+      ondrop="event.preventDefault();this.classList.remove('over');handlePdfZip(event.dataTransfer.files[0])">
+      <div class="pd-icon">📦</div>
+      <div class="pd-main">Drop cover-sheet ZIP</div>
+      <div class="pd-sub">or click to browse</div>
     </div>
     <input type="file" id="pdfZipInput" accept=".zip" style="display:none" onchange="handlePdfZip(this.files[0])">
     <div id="pdfProgress" style="display:none;margin-top:8px">
@@ -487,31 +591,45 @@ table.sched td.office-cell { background: #fafbff; }
 
   <div class="sb-sec" id="followUpSec" style="display:none;flex-shrink:0">
     <div class="sb-title">Instructor Follow-Up</div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:4px">⧉ copies addresses · ⇩ exports a Word list</div>
-      <div id="fu_no-format" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
-        <div style="flex:1;min-width:0">
-          <div style="font-size:11px;font-weight:600;color:var(--text)">❓ Format Not Indicated</div>
-          <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
-        </div>
-        <span class="fu-act" onclick="copyFollowUpEmails('no-format')" title="Copy addresses">&#10697;</span>
-        <span class="fu-act" onclick="exportFollowUpDoc('no-format')" title="Export Word doc">&#8681;</span>
+    <div class="fu-card amber" id="fu_no-format">
+      <div class="fu-head"><span class="fu-ico">&#10067;</span><span class="fu-name">Format Not Indicated</span></div>
+      <div class="fu-why">Approved, but nobody has said paper or online.</div>
+      <div class="fu-stats">
+        <div class="fu-stat"><span class="fu-n fu-instr">0</span><span class="fu-u">instructors</span></div>
+        <div class="fu-stat"><span class="fu-n fu-exams">0</span><span class="fu-u">exams</span></div>
       </div>
-      <div id="fu_paper-no-exam" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
-        <div style="flex:1;min-width:0">
-          <div style="font-size:11px;font-weight:600;color:var(--text)">⚠ Paper — No Exam Received</div>
-          <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
-        </div>
-        <span class="fu-act" onclick="copyFollowUpEmails('paper-no-exam')" title="Copy addresses">&#10697;</span>
-        <span class="fu-act" onclick="exportFollowUpDoc('paper-no-exam')" title="Export Word doc">&#8681;</span>
+      <div class="fu-warn fu-orphan"></div>
+      <div class="fu-acts">
+        <button class="fu-btn" onclick="copyFollowUpEmails('no-format')">&#10697; Copy Emails</button>
+        <button class="fu-btn alt" onclick="exportFollowUpDoc('no-format')">&#8681; Word List</button>
       </div>
-      <div id="fu_pending-noinfo" style="display:flex;align-items:center;gap:6px;padding:5px 4px;border-bottom:1px solid var(--border2)">
-        <div style="flex:1;min-width:0">
-          <div style="font-size:11px;font-weight:600;color:var(--text)">⏳ Pending — No Exam Info</div>
-          <div style="font-size:9px;font-family:var(--mono);color:var(--muted)"><span class="fu-count"></span> <span class="fu-orphan" style="color:#b85c00"></span></div>
-        </div>
-        <span class="fu-act" onclick="copyFollowUpEmails('pending-noinfo')" title="Copy addresses">&#10697;</span>
-        <span class="fu-act" onclick="exportFollowUpDoc('pending-noinfo')" title="Export Word doc">&#8681;</span>
+    </div>
+    <div class="fu-card red" id="fu_paper-no-exam">
+      <div class="fu-head"><span class="fu-ico">&#9888;</span><span class="fu-name">Paper — No Exam Received</span></div>
+      <div class="fu-why">Marked paper, but the exam has not come in.</div>
+      <div class="fu-stats">
+        <div class="fu-stat"><span class="fu-n fu-instr">0</span><span class="fu-u">instructors</span></div>
+        <div class="fu-stat"><span class="fu-n fu-exams">0</span><span class="fu-u">exams</span></div>
       </div>
+      <div class="fu-warn fu-orphan"></div>
+      <div class="fu-acts">
+        <button class="fu-btn" onclick="copyFollowUpEmails('paper-no-exam')">&#10697; Copy Emails</button>
+        <button class="fu-btn alt" onclick="exportFollowUpDoc('paper-no-exam')">&#8681; Word List</button>
+      </div>
+    </div>
+    <div class="fu-card indigo" id="fu_pending-noinfo">
+      <div class="fu-head"><span class="fu-ico">&#8987;</span><span class="fu-name">Pending — No Exam Info</span></div>
+      <div class="fu-why">Not approved, exam form not filled in.</div>
+      <div class="fu-stats">
+        <div class="fu-stat"><span class="fu-n fu-instr">0</span><span class="fu-u">instructors</span></div>
+        <div class="fu-stat"><span class="fu-n fu-exams">0</span><span class="fu-u">exams</span></div>
+      </div>
+      <div class="fu-warn fu-orphan"></div>
+      <div class="fu-acts">
+        <button class="fu-btn" onclick="copyFollowUpEmails('pending-noinfo')">&#10697; Copy Emails</button>
+        <button class="fu-btn alt" onclick="exportFollowUpDoc('pending-noinfo')">&#8681; Word List</button>
+      </div>
+    </div>
   </div>
 
   <div class="sb-sec" id="pendingInstructorsSec" style="display:none;flex-shrink:0">
@@ -1446,6 +1564,13 @@ function getDates() {
   return [...new Set(allRecords.map(r => r.date))].filter(Boolean).sort((a,b) => new Date(a)-new Date(b));
 }
 
+// A zero needs no colour — tint only the tiles that are actually saying
+// something, so a real conflict count stands out instead of blending in.
+function paintStatTile(boxId, value) {
+  const el = document.getElementById(boxId);
+  if (el) el.classList.toggle('zero', !value);
+}
+
 function updateStats() {
   const appr     = allRecords.filter(r => r.status==='approved' && !r.removed).length;
   const pend     = allRecords.filter(r => r.status==='pending'  && !r.removed).length;
@@ -1460,6 +1585,9 @@ function updateStats() {
   document.getElementById('sConf').textContent   = conf;
   document.getElementById('sRemv').textContent   = remv;
   document.getElementById('sRooms').textContent  = rooms;
+  paintStatTile('sTotalBox', total); paintStatTile('sApprBox', appr);
+  paintStatTile('sPendBox', pend);   paintStatTile('sConfBox', conf);
+  paintStatTile('sRemvBox', remv);   paintStatTile('sRoomsBox', rooms);
   document.getElementById('fcAll').textContent   = total;
   document.getElementById('fcAppr').textContent  = appr;
   document.getElementById('fcPend').textContent  = pend;
@@ -2473,6 +2601,9 @@ async function handlePdfZip(file) {
     renderFollowUpSidebar();
     renderPrintSheetsButton();
 
+    const dz = document.getElementById('pdfDropZone');
+    if (dz) { dz.classList.add('loaded'); dz.querySelector('.pd-main').textContent = 'ZIP loaded'; }
+
     // Show summary
     summary.style.display = 'block';
 
@@ -3081,13 +3212,22 @@ function renderFollowUpSidebar() {
   Object.keys(FOLLOWUP_KINDS).forEach(kind => {
     const { groups, orphanStudents } = followUpGroups(kind);
     const exams = groups.reduce((n, g) => n + g.students.length, 0);
-    const el = document.getElementById('fu_' + kind);
-    if (!el) return;
-    el.querySelector('.fu-count').textContent =
-      groups.length ? `${groups.length} instr · ${exams} exam${exams !== 1 ? 's' : ''}` : 'none';
-    el.querySelector('.fu-orphan').textContent =
-      orphanStudents.length ? `${orphanStudents.length} unmatched` : '';
-    el.style.opacity = groups.length || orphanStudents.length ? '1' : '.45';
+    const card  = document.getElementById('fu_' + kind);
+    if (!card) return;
+
+    card.querySelector('.fu-instr').textContent = groups.length;
+    card.querySelector('.fu-exams').textContent = exams;
+
+    const warn = card.querySelector('.fu-warn');
+    if (orphanStudents.length) {
+      warn.textContent = `${orphanStudents.length} student${orphanStudents.length !== 1 ? 's' : ''} with no instructor matched — load the cover-sheet ZIP`;
+      warn.classList.add('show');
+    } else {
+      warn.classList.remove('show');
+    }
+
+    // Nothing outstanding reads green rather than alarming
+    card.classList.toggle('clear', groups.length === 0 && orphanStudents.length === 0);
   });
 }
 
