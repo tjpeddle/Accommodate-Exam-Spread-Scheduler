@@ -147,28 +147,7 @@ header {
 .filter-btn.active .fb-count { background: var(--accent); color: #fff; }
 
 /* OFFICE ROOMS */
-.office-list { display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
-.office-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 5px 8px; background: var(--bg); border-radius: 6px;
-  border: 1px solid var(--border2); font-size: 11px;
-}
-.office-item .oi-room { font-family: var(--mono); font-weight: 600; color: var(--accent); min-width: 36px; }
-.office-item .oi-name { color: var(--muted); flex: 1; }
-.office-item .oi-floor { font-family: var(--mono); font-size: 9px; color: var(--muted); }
-.office-rm-del { margin-left: auto; background: none; border: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 0 2px; line-height: 1; }
-.office-rm-del:hover { color: var(--red); }
-.add-office-row { display: flex; gap: 5px; margin-top: 8px; }
-.add-office-row input {
-  flex: 1; font-family: var(--mono); font-size: 11px;
-  padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border);
-  background: var(--bg); color: var(--text); outline: none;
-}
-.add-office-row input:focus { border-color: var(--accent); }
-.add-office-row button {
-  font-family: var(--mono); font-size: 11px; padding: 5px 10px;
-  border-radius: 6px; border: none; background: var(--accent); color: #fff; cursor: pointer;
-}
+
 
 /* EXPORT */
 .export-btn {
@@ -180,9 +159,111 @@ header {
 .export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* LEGEND */
-.legend-row { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font-size: 11px; color: var(--muted); }
-.legend-row:last-child { margin-bottom: 0; }
-.legend-sw { width: 26px; height: 13px; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.08); }
+/* ── LEGEND ───────────────────────────────────────
+   Each row is a miniature of the block it explains — same tint, same
+   left accent — so the key reads as the grid rather than as a colour chart. */
+.legend-row {
+  display: flex; align-items: center; gap: 9px;
+  padding: 6px 8px; margin-bottom: 5px; border-radius: 7px;
+  font-family: var(--sans); font-size: 12px; font-weight: 700; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border2);
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.legend-row:last-of-type { margin-bottom: 0; }
+.legend-row:hover { transform: translateX(2px); box-shadow: 0 2px 7px rgba(16,24,48,.1); }
+.legend-sw {
+  width: 30px; height: 20px; border-radius: 4px; flex-shrink: 0;
+  border: 1px solid rgba(0,0,0,0.10); border-left: 4px solid var(--lg-ac);
+  background: var(--lg-bg);
+}
+.legend-sw.dashed { border: 1px dashed var(--accent); border-left: 4px solid var(--accent); }
+.legend-sw.inset  { box-shadow: inset 3px 0 0 0 var(--lg-ac); border-left: 1px solid rgba(0,0,0,.1); }
+.legend-n {
+  margin-left: auto; min-width: 26px; text-align: center;
+  font-family: var(--mono); font-size: 11px; font-weight: 800;
+  padding: 2px 7px; border-radius: 11px;
+  background: var(--lg-ac); color: #fff;
+}
+.legend-n.zero { background: var(--border); color: var(--muted); }
+.legend-foot {
+  margin-top: 9px; padding: 7px 9px; border-radius: 7px;
+  background: linear-gradient(180deg,#eef2fa,#e3e9f6); border: 1px solid #d3dbec;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: #3c4663;
+  display: flex; align-items: center; gap: 7px;
+}
+.legend-foot .lf-bar { width: 5px; height: 22px; border-radius: 3px;
+  background: linear-gradient(180deg,#3f6ee6,#1e46b8); flex: 0 0 auto; }
+
+/* ── OFFICE / OVERFLOW ROOMS ──────────────────────
+   Grouped by floor and tinted per floor, because when the main rooms fill up
+   the question is always "which floor has something free". */
+.off-group { margin-bottom: 9px; }
+.off-group:last-child { margin-bottom: 0; }
+.off-ghead {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 5px;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 800;
+  letter-spacing: .9px; text-transform: uppercase; color: var(--og-ac);
+}
+.off-ghead::after { content: ''; flex: 1; height: 2px; border-radius: 1px;
+  background: var(--og-bg); }
+.off-ghead .og-n { font-size: 9px; padding: 1px 6px; border-radius: 9px;
+  background: var(--og-bg); color: var(--og-ac); }
+.office-list { display: flex; flex-direction: column; max-height: 272px; overflow-y: auto;
+  padding-right: 3px;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent 100%);
+          mask-image: linear-gradient(180deg, #000 calc(100% - 16px), transparent 100%); }
+.office-list:not([data-scroll]) { -webkit-mask-image: none; mask-image: none; }
+.office-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 9px; margin-bottom: 4px;
+  background: #fff; border-radius: 8px;
+  border: 1px solid var(--border2); border-left: 4px solid var(--og-ac);
+  font-size: 12px;
+  transition: transform .1s ease, box-shadow .1s ease, border-color .1s ease;
+}
+.office-item:hover { transform: translateX(2px); box-shadow: 0 2px 8px rgba(16,24,48,.12); }
+.office-item .oi-room {
+  font-family: var(--mono); font-size: 13px; font-weight: 800; color: var(--og-ac);
+  background: var(--og-bg); border-radius: 6px; padding: 3px 7px; min-width: 42px; text-align: center;
+}
+.office-item .oi-name { color: var(--text); font-weight: 600; flex: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.office-item .oi-use {
+  font-family: var(--mono); font-size: 9px; font-weight: 800; letter-spacing: .3px;
+  padding: 2px 6px; border-radius: 9px; background: #e6f5ed; color: #146b3f;
+  white-space: nowrap;
+}
+.office-rm-del {
+  background: none; border: none; color: var(--border); cursor: pointer;
+  font-size: 16px; padding: 0 3px; line-height: 1; flex: 0 0 auto;
+  transition: color .1s ease, transform .1s ease;
+}
+.office-rm-del:hover { color: var(--red); transform: scale(1.2); }
+.off-empty { font-family: var(--mono); font-size: 10px; color: var(--muted);
+  text-align: center; padding: 14px 8px; }
+.add-office-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;
+  padding-top: 10px; border-top: 1px dashed var(--border); }
+.add-office-row input {
+  font-family: var(--mono); font-size: 12px; font-weight: 600;
+  padding: 7px 9px; border-radius: 7px; border: 1.5px solid var(--border);
+  background: var(--bg); color: var(--text); outline: none; min-width: 0;
+}
+.add-office-row input:focus, .add-office-row select:focus { border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(63,110,230,.15); }
+.aor-line2 { display: flex; gap: 6px; flex: 1 1 100%; }
+.add-office-row select {
+  flex: 1 1 auto; min-width: 110px; font-family: var(--mono); font-size: 11px; font-weight: 700;
+  padding: 7px 8px; border-radius: 7px; border: 1.5px solid var(--border);
+  background: var(--bg); color: var(--text); outline: none; cursor: pointer;
+}
+.add-office-row button {
+  font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: .6px;
+  padding: 7px 14px; border-radius: 7px; border: none; cursor: pointer; color: #fff;
+  background-image: linear-gradient(180deg,#3f6ee6,#1e46b8);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 5px rgba(16,24,48,.18);
+  transition: transform .1s ease, filter .1s ease;
+}
+.add-office-row button:hover { transform: translateY(-1px); filter: brightness(1.08); }
 
 /* TOP BAR */
 .topbar {
@@ -357,6 +438,43 @@ table.sched td.office-cell { background: #fafbff; }
    per job: blue for the main action of a section, green for things that are
    finished or complete, orange for chasing people, ghost for the quieter
    undo-style actions. */
+/* ── DAILY TEST LIST ─────────────────────────────── */
+.tl-tab {
+  padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  border: 1.5px solid #d3dbec; background: #fff;
+  font-family: var(--mono); font-size: 11px; font-weight: 800;
+  letter-spacing: .5px; color: #46506b; white-space: nowrap;
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.tl-tab:hover  { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.tl-tab.active { background-image: linear-gradient(180deg,#3f6ee6,#1e46b8); border-color: #1e46b8;
+                 color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 6px rgba(16,24,48,.22); }
+.tl-tab .tl-n  { opacity: .72; font-weight: 700; margin-left: 5px; }
+
+#testListTable { width: 100%; border-collapse: collapse; font-family: var(--sans); }
+#testListTable th {
+  position: sticky; top: 0; z-index: 2;
+  background-image: linear-gradient(180deg,#3d2a74,#2a1a56);
+  color: #fff; font-family: var(--mono); font-size: 11px; font-weight: 800;
+  letter-spacing: .7px; text-transform: uppercase;
+  padding: 11px 12px; text-align: left; white-space: nowrap;
+}
+#testListTable td { padding: 10px 12px; border-bottom: 1px solid var(--border2); font-size: 15px; vertical-align: middle; }
+#testListTable tr:nth-child(even) td { background: #faf9ff; }
+#testListTable tr:hover td { background: #eef2fd; }
+.tl-time  { font-family: var(--mono); font-size: 16px; font-weight: 800; color: #10264f; }
+.tl-sub   { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
+.tl-stud  { font-weight: 700; color: var(--text); }
+.tl-course{ font-family: var(--mono); font-weight: 800; color: #1e46b8; font-size: 14px; }
+.tl-chair { font-family: var(--mono); font-size: 17px; font-weight: 800; color: #0c6c79; }
+.tl-none  { color: #b2402f; font-style: italic; font-size: 13px; }
+.tl-title { font-size: 12px; color: #4a5168; }
+.tl-pend  { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
+            background: #fdebc8; color: #8a5300; font-family: var(--mono);
+            font-size: 9px; font-weight: 800; letter-spacing: .4px; vertical-align: middle; }
+.tl-break td { background: #330072 !important; color: #fff; font-family: var(--mono);
+               font-size: 11px; font-weight: 800; letter-spacing: 1px; padding: 6px 12px; }
+
 .sb-btn {
   width: 100%;
   display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -641,6 +759,15 @@ table.sched td.office-cell { background: #fafbff; }
     <button id="wordExamsBtn" class="sb-btn ghost" style="display:none" onclick="saveWordExams()">⬇ Save Word Exams</button>
   </div>
 
+
+  <div class="sb-sec" id="testListSec" style="display:none;flex-shrink:0">
+    <div class="sb-title">Daily Test List</div>
+    <div id="testListNote" style="font-size:10px;color:var(--muted);margin-bottom:6px"></div>
+    <button class="sb-btn purple" onclick="openTestListPanel()">&#128203; Open Test List</button>
+    <button class="sb-btn blue" onclick="openTestListPanel(); setTimeout(printTestList,250)">&#128424; Print This Day</button>
+    <button class="sb-btn green" onclick="exportTestListDoc()">&#8681; Export Word Doc</button>
+  </div>
+
   <div class="sb-sec" id="followUpSec" style="display:none;flex-shrink:0">
     <div class="sb-title">Instructor Follow-Up</div>
     <div class="fu-card amber" id="fu_no-format">
@@ -740,26 +867,28 @@ table.sched td.office-cell { background: #fafbff; }
   </div>
 
   <div class="sb-sec">
-    <div class="sb-title">Legend</div>
-    <div class="legend-row"><div class="legend-sw" style="background:#e6f5ed;border-color:#1a7a4a44"></div>Approved</div>
-    <div class="legend-row"><div class="legend-sw" style="background:#fef9e6;border-color:#8a650044"></div>Pending</div>
-    <div class="legend-row"><div class="legend-sw" style="background:#fdecea;border-color:#c0281a44"></div>Conflict</div>
-    <div class="legend-row"><div class="legend-sw" style="background:#fff1e0;border-color:#b85c0044"></div>Not in Latest Upload</div>
-    <div style="margin-top:5px;font-size:10px;color:var(--muted);font-family:var(--mono)">Block height = exam duration</div>
+    <div class="sb-title">Legend <span id="legendDay" style="margin-left:auto;font-size:9px;font-weight:700;color:var(--muted);letter-spacing:.3px;text-transform:none"></span></div>
+    <div id="legendRows"></div>
+    <div class="legend-foot"><span class="lf-bar"></span><span>Block height = exam duration</span></div>
   </div>
 
   <div class="sb-sec">
-    <div class="sb-title">Office / Overflow Rooms</div>
+    <div class="sb-title">Office / Overflow Rooms
+      <span id="officeCount" style="margin-left:auto;flex:0 0 auto;font-size:9px;font-weight:800;color:#1e46b8;background:#e8eefc;padding:2px 8px;border-radius:9px;letter-spacing:.3px"></span>
+    </div>
+    <div id="officeUse" style="font-family:var(--mono);font-size:10px;font-weight:700;color:#146b3f;margin:-4px 0 9px"></div>
     <div class="office-list" id="officeList"></div>
     <div class="add-office-row">
-      <input id="offRoomIn" placeholder="302" style="width:54px;flex:none">
-      <input id="offNameIn" placeholder="Name" style="flex:1">
-      <select id="offFloorIn" style="font-family:var(--mono);font-size:11px;padding:5px 6px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);outline:none;cursor:pointer">
-        <option value="3rd">3rd Fl</option>
-        <option value="4th" selected>4th Fl</option>
-        <option value="computer">Computer Lab</option>
-      </select>
-      <button onclick="addOfficeRoom()">+</button>
+      <input id="offRoomIn" placeholder="302" style="width:62px;flex:0 0 auto">
+      <input id="offNameIn" placeholder="Whose office" style="flex:1 1 90px">
+      <div class="aor-line2">
+        <select id="offFloorIn">
+          <option value="3rd">3rd Floor</option>
+          <option value="4th" selected>4th Floor</option>
+          <option value="computer">Computer Lab</option>
+        </select>
+        <button onclick="addOfficeRoom()">+ Add</button>
+      </div>
     </div>
   </div>
 
@@ -825,6 +954,37 @@ table.sched td.office-cell { background: #fafbff; }
       <button onclick="clearRosterResponses()" style="padding:6px 12px;border:1px solid var(--border2);background:transparent;color:var(--muted);border-radius:6px;font-family:var(--mono);font-size:10px;cursor:pointer">Clear Responses</button>
       <button onclick="resetRoster()" style="padding:6px 12px;border:1px solid var(--border2);background:transparent;color:var(--muted);border-radius:6px;font-family:var(--mono);font-size:10px;cursor:pointer" onmouseover="this.style.borderColor='#c0281a';this.style.color='#c0281a'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--muted)'">Reset List</button>
     </div>
+  </div>
+
+
+  <div id="testListOverlay" onclick="closeTestListPanel()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:920;"></div>
+  <div id="testListPanel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:921;
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    width:95vw;max-width:1180px;height:88vh;box-shadow:0 8px 32px rgba(0,0,0,0.18);
+    flex-direction:column;overflow:hidden">
+
+    <div style="padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0;
+                background:linear-gradient(180deg,#f4f1ff,#eae4fb)">
+      <div style="font-family:var(--mono);font-size:15px;font-weight:800;color:#3d2a74;letter-spacing:.6px;text-transform:uppercase">&#128203; Daily Test List</div>
+      <div id="testListStats" style="font-family:var(--mono);font-size:11px;font-weight:700;color:#5c4a8a"></div>
+      <span onclick="closeTestListPanel()" style="margin-left:auto;cursor:pointer;font-size:20px;color:var(--muted);line-height:1" title="Close">&#10005;</span>
+    </div>
+
+    <div style="padding:10px 18px;border-bottom:1px solid var(--border2);flex-shrink:0;background:#f7f8fc">
+      <div id="testListTabs" style="display:flex;gap:7px;flex-wrap:wrap"></div>
+    </div>
+
+    <div style="padding:9px 18px;border-bottom:1px solid var(--border2);display:flex;gap:9px;align-items:center;flex-wrap:wrap;flex-shrink:0">
+      <label style="display:flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--text);cursor:pointer">
+        <input type="checkbox" id="tlPendingBox" onchange="toggleTestListPending()" style="width:16px;height:16px;cursor:pointer">
+        Include pending
+      </label>
+      <button onclick="printTestList()" class="sb-btn blue" style="width:auto;margin:0;padding:9px 18px;font-size:11px">&#128424; Print</button>
+      <button onclick="exportTestListDoc()" class="sb-btn green" style="width:auto;margin:0;padding:9px 18px;font-size:11px">&#8681; Export Word Doc</button>
+      <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)">Word export set at 14&nbsp;pt</div>
+    </div>
+
+    <div id="testListBody" style="flex:1;overflow:auto"></div>
   </div>
 
   <div class="table-area">
@@ -952,6 +1112,7 @@ let rosterLinks          = {};
 // ══════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', () => {
   renderOfficeList();
+  renderLegend();
   restoreSessionBaseline();
   renderInstructorSidebar();   // recorded replies show up without reloading files
 });
@@ -959,15 +1120,114 @@ document.addEventListener('DOMContentLoaded', () => {
 // ══════════════════════════════════════════════════
 // OFFICE ROOMS
 // ══════════════════════════════════════════════════
+// ══════════════════════════════════════════════════
+// LEGEND
+// Counts are for the day on screen, so the key doubles as the day's tally —
+// the same precedence the grid uses (removed, then conflict, then status).
+// ══════════════════════════════════════════════════
+const LEGEND_KEYS = [
+  { id:'approved', label:'Approved',             bg:'#e6f5ed', ac:'#1a7a4a' },
+  { id:'pending',  label:'Pending',              bg:'#fef9e6', ac:'#8a6500' },
+  { id:'conflict', label:'Conflict',             bg:'#fdecea', ac:'#c0281a' },
+  { id:'removed',  label:'Not in Latest Upload', bg:'#fff1e0', ac:'#b85c00' },
+  { id:'new',      label:'New Since Last Upload',bg:'#ffffff', ac:'#1a7a4a', mark:'inset' },
+  { id:'moved',    label:'Moved to a New Time',  bg:'#ffffff', ac:'#7a5ad6', mark:'inset' }
+];
+
+function legendCounts(date) {
+  const n = { approved:0, pending:0, conflict:0, removed:0, new:0, moved:0 };
+  allRecords.filter(r => r.date === date).forEach(r => {
+    if (r.removed)        n.removed++;
+    else if (r.conflict)  n.conflict++;
+    else if (r.status === 'pending') n.pending++;
+    else                  n.approved++;
+    if (!r.removed && typeof isNewBooking === 'function' && isNewBooking(r)) {
+      (newBookingKind(r) === 'moved' ? n.moved++ : n.new++);
+    }
+  });
+  return n;
+}
+
+function renderLegend() {
+  const host = document.getElementById('legendRows');
+  if (!host) return;
+  const dayEl = document.getElementById('legendDay');
+  const has   = allRecords.length > 0;
+  const n     = has ? legendCounts(currentDate) : null;
+  if (dayEl) dayEl.textContent = has && currentDate ? fmtDateLabel(currentDate) : '';
+
+  host.innerHTML = LEGEND_KEYS.map(k => {
+    // Only surface the markers that the day actually contains, so the key stays
+    // short on an ordinary day and explains itself on an unusual one.
+    const c = n ? n[k.id] : 0;
+    if (!has && ['new','moved'].includes(k.id)) return '';
+    if (has && ['new','moved'].includes(k.id) && !c) return '';
+    const cls = k.mark ? ' ' + k.mark : '';
+    return `<div class="legend-row" style="--lg-bg:${k.bg};--lg-ac:${k.ac}">
+      <div class="legend-sw${cls}"></div>
+      <span>${k.label}</span>
+      ${n ? `<span class="legend-n${c ? '' : ' zero'}">${c}</span>` : ''}
+    </div>`;
+  }).join('');
+}
+
 function renderOfficeList() {
   const el = document.getElementById('officeList');
-  el.innerHTML = officeRooms.map((o, i) => `
-    <div class="office-item">
-      <span class="oi-room">${o.room}</span>
-      <span class="oi-name">${o.name}</span>
-      <span class="oi-floor">${o.floor === 'computer' ? 'Lab' : o.floor + ' fl'}</span>
-      <button class="office-rm-del" onclick="removeOffice(${i})" title="Remove">×</button>
-    </div>`).join('');
+  if (!el) return;
+  const cnt = document.getElementById('officeCount');
+
+  // How many bookings each office is holding on the day shown, so a glance says
+  // which overflow rooms are already spoken for.
+  const used = {};
+  allRecords.forEach(r => {
+    if (r.removed || r.date !== currentDate || !r.isOfficeAssignment) return;
+    const k = String(r.officeRoom || r.room || '').trim();
+    if (k) used[k] = (used[k] || 0) + 1;
+  });
+
+  const GROUPS = [
+    { key:'3rd',      label:'3rd Floor',    ac:'#1e46b8', bg:'#e8eefc' },
+    { key:'4th',      label:'4th Floor',    ac:'#0c6c79', bg:'#dff3f5' },
+    { key:'computer', label:'Computer Lab', ac:'#7a3da8', bg:'#f0e6fa' },
+    { key:'other',    label:'Other',        ac:'#8a6500', bg:'#fdf3dc' }
+  ];
+
+  const useEl = document.getElementById('officeUse');
+  const inUse = officeRooms.filter(o => used[String(o.room).trim()]).length;
+  const booked = Object.values(used).reduce((a, b) => a + b, 0);
+  if (cnt) cnt.textContent = officeRooms.length + ' rooms';
+  if (useEl) useEl.textContent = inUse
+    ? `● ${inUse} in use ${currentDate ? fmtDateLabel(currentDate) : ''} · ${booked} booking${booked === 1 ? '' : 's'}`
+    : '';
+
+  if (!officeRooms.length) {
+    el.innerHTML = '<div class="off-empty">No office or overflow rooms yet.<br>Add one below.</div>';
+    return;
+  }
+
+  el.innerHTML = GROUPS.map(g => {
+    const rows = officeRooms
+      .map((o, i) => ({ o, i }))
+      .filter(({ o }) => (GROUPS.some(x => x.key === o.floor) ? o.floor : 'other') === g.key);
+    if (!rows.length) return '';
+    const items = rows.map(({ o, i }) => {
+      const u = used[String(o.room).trim()] || 0;
+      return `<div class="office-item" style="--og-ac:${g.ac};--og-bg:${g.bg}">
+        <span class="oi-room">${escH(o.room)}</span>
+        <span class="oi-name">${escH(o.name || '')}</span>
+        ${u ? `<span class="oi-use">${u} booked</span>` : ''}
+        <button class="office-rm-del" onclick="removeOffice(${i})" title="Remove ${escH(o.room)}">&times;</button>
+      </div>`;
+    }).join('');
+    return `<div class="off-group" style="--og-ac:${g.ac};--og-bg:${g.bg}">
+      <div class="off-ghead">${g.label}<span class="og-n">${rows.length}</span></div>
+      ${items}
+    </div>`;
+  }).join('');
+
+  // The soft bottom edge only makes sense when there is more below to scroll to.
+  if (el.scrollHeight > el.clientHeight + 2) el.setAttribute('data-scroll', '1');
+  else el.removeAttribute('data-scroll');
 }
 
 function addOfficeRoom() {
@@ -1605,7 +1865,7 @@ function refreshUI() {
   renderOnlineStudentsList();
   renderPendingInstructorsSidebar();
   renderFollowUpSidebar();
-  renderPrintSheetsButton();
+  renderPrintSheetsButton(); renderTestListSection(); renderLegend(); renderOfficeList();
   renderUnclearInstructorsSidebar();
   document.getElementById('exportBtn').disabled = allRecords.length === 0;
   const etb = document.getElementById('exportTypeBtn');
@@ -1775,7 +2035,7 @@ function updateDateTabs() {
   document.querySelectorAll('.date-tab').forEach(b => b.classList.toggle('active', b.textContent === fmtDateLabel(currentDate)));
 }
 
-function selectDate(d) { currentDate = d; updateDateTabs(); renderGrid(); renderPrintSheetsButton(); }
+function selectDate(d) { currentDate = d; updateDateTabs(); renderGrid(); renderPrintSheetsButton(); renderTestListSection(); renderLegend(); renderOfficeList(); }
 
 function setFilter(f) {
   currentFilter = f;
@@ -2679,7 +2939,7 @@ async function handlePdfZip(file) {
     renderInstructorSidebar();
     renderPendingInstructorsSidebar();   // cover sheets just named more instructors
     renderFollowUpSidebar();
-    renderPrintSheetsButton();
+    renderPrintSheetsButton(); renderTestListSection(); renderLegend(); renderOfficeList();
 
     const dz = document.getElementById('pdfDropZone');
     if (dz) { dz.classList.add('loaded'); dz.querySelector('.pd-main').textContent = 'ZIP loaded'; }
@@ -4132,6 +4392,365 @@ function findRecord(studentName, dateStr, startHour, startMin) {
     if (byTime) return byTime;
   }
   return candidates[0];
+}
+
+// ══════════════════════════════════════════════════
+// DAILY TEST LIST
+// A proctor's run sheet for one day: who is testing, when, in which chair,
+// for whose course. Ordered by start time, so the 8:00 AM tests come first.
+// ══════════════════════════════════════════════════
+let tlDate           = null;
+let tlIncludePending = false;
+
+// The chair is the slot within a room ("slot-14" -> "14"); an office booking has
+// no slot, so the office room stands in for it and the staff name locates it.
+function chairOf(r) {
+  if (r.isOfficeAssignment) {
+    const room = String(r.officeRoom || r.room || '').trim();
+    const off  = officeRooms.find(o => String(o.room).trim() === room);
+    return { chair: room || '—', where: off ? (off.name + "'s office") : 'Office' };
+  }
+  const slot = String(r.slot || '').replace(/^slot[-\s_]*/i, '').replace(/^0+(?=\d)/, '').trim();
+  const room = String(r.room || '').replace(/^FINALS\s*/i, '').trim();
+  return { chair: slot || '—', where: room };
+}
+
+// Accommodate writes "8:00 am"; a printed run sheet reads better as "8:00 AM".
+function tidyTime(t) {
+  return String(t || '').trim().replace(/\s*([ap])\.?m\.?$/i, (m, g) => ' ' + g.toUpperCase() + 'M');
+}
+
+function testListRecords(date) {
+  return allRecords
+    .filter(r => !r.removed && r.date === date && (r.slot || r.isOfficeAssignment))
+    .filter(r => tlIncludePending || r.status !== 'pending')
+    .sort((a, b) =>
+      (a.startMin ?? 9999) - (b.startMin ?? 9999) ||
+      String(a.room || '').localeCompare(String(b.room || '')) ||
+      String(a.slot || '').localeCompare(String(b.slot || ''), undefined, { numeric: true }) ||
+      String(a.student || '').localeCompare(String(b.student || ''))
+    );
+}
+
+// One row per booking, already shaped for both the screen table and the exports
+// so the printed list can never drift from what is on screen.
+function testListRows(date) {
+  buildInstructorIndex();
+  return testListRecords(date).map(r => {
+    const who = instructorFor(r);
+    const ch  = chairOf(r);
+    return {
+      student:    r.student || '',
+      time:       tidyTime(r.startRaw),
+      endTime:    tidyTime(r.endRaw),
+      date:       r.date,
+      dateLabel:  fmtDateLabel(r.date),
+      course:     courseCode(r.course) || '',
+      courseFull: r.course || '',
+      instructor: who && who.name ? who.name : '',
+      chair:      ch.chair,
+      where:      ch.where,
+      pending:    r.status === 'pending',
+      startMin:   r.startMin ?? 9999
+    };
+  });
+}
+
+function openTestListPanel() {
+  if (!allRecords.filter(r => !r.removed).length) {
+    showNotif('No schedule loaded yet — upload an Accommodate export first.');
+    return;
+  }
+  const dates = getDates();
+  if (!tlDate || !dates.includes(tlDate)) tlDate = (dates.includes(currentDate) ? currentDate : dates[0]) || null;
+  document.getElementById('testListOverlay').style.display = 'block';
+  document.getElementById('testListPanel').style.display   = 'flex';
+  const box = document.getElementById('tlPendingBox');
+  if (box) box.checked = tlIncludePending;
+  renderTestListPanel();
+}
+
+function closeTestListPanel() {
+  document.getElementById('testListOverlay').style.display = 'none';
+  document.getElementById('testListPanel').style.display   = 'none';
+}
+
+function setTestListDate(d)      { tlDate = d; renderTestListPanel(); }
+function toggleTestListPending() {
+  tlIncludePending = !!document.getElementById('tlPendingBox').checked;
+  renderTestListPanel();
+  renderTestListSection();
+}
+
+function renderTestListPanel() {
+  const tabs = document.getElementById('testListTabs');
+  const body = document.getElementById('testListBody');
+  const stat = document.getElementById('testListStats');
+  if (!body) return;
+
+  const dates = getDates();
+  if (tabs) {
+    tabs.innerHTML = dates.map(d => {
+      const n = testListRecords(d).length;
+      return `<button class="tl-tab${d === tlDate ? ' active' : ''}" onclick="setTestListDate('${d}')">` +
+             `${escH(fmtDateLabel(d))}<span class="tl-n">${n}</span></button>`;
+    }).join('');
+  }
+
+  const rows = testListRows(tlDate);
+  if (stat) {
+    const noInstr = rows.filter(r => !r.instructor).length;
+    stat.textContent = rows.length
+      ? `${fmtDateLabel(tlDate)} · ${rows.length} test${rows.length === 1 ? '' : 's'}` +
+        (noInstr ? ` · ${noInstr} without an instructor` : '')
+      : `${fmtDateLabel(tlDate)} · nothing scheduled`;
+  }
+
+  if (!rows.length) {
+    body.innerHTML = `<div style="padding:50px 20px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:13px">
+      No ${tlIncludePending ? '' : 'approved '}tests scheduled for ${escH(fmtDateLabel(tlDate))}.
+      ${tlIncludePending ? '' : '<br><span style="font-size:11px">Tick “Include pending” to see unapproved bookings too.</span>'}</div>`;
+    return;
+  }
+
+  // A band each time the start time changes, so a proctor can see the day in blocks.
+  let lastTime = null;
+  const trs = rows.map(r => {
+    let band = '';
+    if (r.time !== lastTime) {
+      lastTime = r.time;
+      band = `<tr class="tl-break"><td colspan="5">${escH(r.time || 'Time not set')}</td></tr>`;
+    }
+    return band + `<tr>
+      <td><span class="tl-stud">${escH(r.student)}</span>${r.pending ? '<span class="tl-pend">PENDING</span>' : ''}</td>
+      <td><div class="tl-time">${escH(r.time)}</div><div class="tl-sub">${escH(r.dateLabel)}</div></td>
+      <td>${r.course ? `<span class="tl-course">${escH(r.course)}</span>`
+            : (r.courseFull ? `<span class="tl-title">${escH(r.courseFull)}</span>`
+                            : '<span class="tl-none">—</span>')}</td>
+      <td>${r.instructor ? escH(r.instructor) : '<span class="tl-none">not on file</span>'}</td>
+      <td><div class="tl-chair">${escH(r.chair)}</div><div class="tl-sub">${escH(r.where)}</div></td>
+    </tr>`;
+  }).join('');
+
+  body.innerHTML = `<table id="testListTable">
+    <thead><tr>
+      <th style="width:25%">Student Name</th>
+      <th style="width:15%">Test Time / Date</th>
+      <th style="width:16%">Course Number</th>
+      <th style="width:24%">Instructor</th>
+      <th style="width:20%">Chair</th>
+    </tr></thead><tbody>${trs}</tbody></table>`;
+}
+
+// Sidebar section — mirrors the panel so the day's count is visible without opening it.
+function renderTestListSection() {
+  const sec  = document.getElementById('testListSec');
+  const note = document.getElementById('testListNote');
+  if (!sec) return;
+  const live = allRecords.filter(r => !r.removed).length;
+  sec.style.display = live ? 'block' : 'none';
+  if (!live) return;
+  const d = (getDates().includes(tlDate) ? tlDate : currentDate);
+  const n = d ? testListRecords(d).length : 0;
+  if (note) note.textContent = d
+    ? `${fmtDateLabel(d)} — ${n} test${n === 1 ? '' : 's'}${tlIncludePending ? ' (incl. pending)' : ''}`
+    : '';
+}
+
+function printTestList() {
+  const rows = testListRows(tlDate);
+  if (!rows.length) { showNotif(`No tests to print for ${fmtDateLabel(tlDate)}.`); return; }
+
+  const esc = s => String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  let lastTime = null;
+  const trs = rows.map(r => {
+    let band = '';
+    if (r.time !== lastTime) { lastTime = r.time; band = `<tr class="band"><td colspan="5">${esc(r.time || 'Time not set')}</td></tr>`; }
+    return band + `<tr>
+      <td class="stud">${esc(r.student)}${r.pending ? ' <span class="pend">PENDING</span>' : ''}</td>
+      <td><b>${esc(r.time)}</b><div class="sub">${esc(r.dateLabel)}</div></td>
+      <td class="${r.course ? 'course' : 'ctitle'}">${esc(r.course || r.courseFull || '—')}</td>
+      <td>${esc(r.instructor || 'not on file')}</td>
+      <td><b class="chair">${esc(r.chair)}</b><div class="sub">${esc(r.where)}</div></td>
+    </tr>`;
+  }).join('');
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Test List — ${esc(fmtDateLabel(tlDate))}</title>
+<style>
+  @page { size: letter landscape; margin: 0.5in; }
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; font-size: 14pt; color: #111; margin: 0; }
+  h1 { font-size: 20pt; margin: 0 0 2px; color: #330072; }
+  .meta { font-size: 11pt; color: #555; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #330072; color: #fff; font-size: 12pt; text-align: left;
+       padding: 8px 9px; border: 1px solid #330072; text-transform: uppercase; letter-spacing: .5px; }
+  td { padding: 7px 9px; border: 1px solid #c9c9d6; font-size: 14pt; vertical-align: middle; }
+  tr:nth-child(even) td { background: #f5f3fc; }
+  .sub { font-size: 10pt; color: #666; }
+  .stud { font-weight: 700; }
+  .course { font-weight: 700; color: #1e46b8; }
+  .ctitle { font-size: 11pt; color: #444; }
+  .chair { font-size: 16pt; color: #0c6c79; }
+  .pend { font-size: 9pt; background: #fdebc8; color: #8a5300; padding: 1px 5px; border-radius: 3px; }
+  .band td { background: #e8e2f7 !important; font-size: 11pt; font-weight: 700;
+             color: #330072; letter-spacing: 1px; padding: 4px 9px; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+</style></head><body>
+  <h1>OARS Testing Center — Test List</h1>
+  <div class="meta">${esc(fmtDateLabel(tlDate))} &middot; ${rows.length} test${rows.length === 1 ? '' : 's'}${tlIncludePending ? ' (approved + pending)' : ' (approved)'} &middot; printed ${esc(new Date().toLocaleString('en-US'))}</div>
+  <table><thead><tr>
+    <th style="width:24%">Student Name</th><th style="width:14%">Test Time / Date</th>
+    <th style="width:15%">Course Number</th><th style="width:24%">Instructor</th><th style="width:23%">Chair</th>
+  </tr></thead><tbody>${trs}</tbody></table>
+</body></html>`;
+
+  const w = window.open('', '_blank');
+  if (!w) { showNotif('⚠ Allow pop-ups for this page to print the test list.'); return; }
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(() => { try { w.print(); } catch (e) {} }, 400);
+}
+
+async function exportTestListDoc() {
+  const dates = getDates();
+  if (!dates.length) { showNotif('No schedule loaded yet.'); return; }
+  if (!tlDate || !dates.includes(tlDate)) tlDate = (dates.includes(currentDate) ? currentDate : dates[0]);
+  const rows = testListRows(tlDate);
+  if (!rows.length) { showNotif(`No tests to export for ${fmtDateLabel(tlDate)}.`); return; }
+
+  const xmlEsc = s => String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+  // 14 pt is 28 half-points; every run in the table is set at it as asked.
+  const PT14 = 28, PT10 = 20;
+
+  const run = (text, o = {}) => {
+    const b = o.bold ? '<w:b/><w:bCs/>' : '';
+    const c = o.color ? `<w:color w:val="${o.color}"/>` : '';
+    const z = `<w:sz w:val="${o.size || PT14}"/><w:szCs w:val="${o.size || PT14}"/>`;
+    return `<w:r><w:rPr>${b}${c}${z}</w:rPr><w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r>`;
+  };
+
+  const cell = (lines, o = {}) => {
+    const shade = o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : '';
+    const span  = o.span  ? `<w:gridSpan w:val="${o.span}"/>` : '';
+    const paras = lines.map(l => `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr>${run(l.t, l)}</w:p>`).join('');
+    return `<w:tc><w:tcPr><w:tcW w:w="${o.width || 2880}" w:type="dxa"/>${span}<w:tcBorders>
+        <w:top w:val="single" w:sz="4" w:color="C9C9D6"/><w:bottom w:val="single" w:sz="4" w:color="C9C9D6"/>
+        <w:left w:val="single" w:sz="4" w:color="C9C9D6"/><w:right w:val="single" w:sz="4" w:color="C9C9D6"/>
+      </w:tcBorders>${shade}<w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/>
+      <w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar>
+      <w:vAlign w:val="center"/></w:tcPr>${paras}</w:tc>`;
+  };
+
+  const W = [3000, 2400, 2200, 3200, 3600];   // 14400 dxa = 10" of landscape letter
+
+  const hdrRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>
+    ${cell([{t:'Student Name',     bold:true, color:'FFFFFF', size:PT14}], {width:W[0], shade:'330072'})}
+    ${cell([{t:'Test Time / Date', bold:true, color:'FFFFFF', size:PT14}], {width:W[1], shade:'330072'})}
+    ${cell([{t:'Course Number',    bold:true, color:'FFFFFF', size:PT14}], {width:W[2], shade:'330072'})}
+    ${cell([{t:'Instructor',       bold:true, color:'FFFFFF', size:PT14}], {width:W[3], shade:'330072'})}
+    ${cell([{t:'Chair',            bold:true, color:'FFFFFF', size:PT14}], {width:W[4], shade:'330072'})}
+  </w:tr>`;
+
+  let lastTime = null, shadeOn = false;
+  const dataRows = rows.map(r => {
+    let band = '';
+    if (r.time !== lastTime) {
+      lastTime = r.time; shadeOn = false;
+      band = `<w:tr>${cell([{t:(r.time || 'Time not set'), bold:true, color:'330072', size:PT10}],
+                { width: W.reduce((a,b)=>a+b,0), span:5, shade:'E8E2F7' })}</w:tr>`;
+    }
+    shadeOn = !shadeOn;
+    const sh = shadeOn ? 'FFFFFF' : 'F5F3FC';
+    return band + `<w:tr>
+      ${cell([{t: r.student + (r.pending ? '  (PENDING)' : ''), bold:true}], {width:W[0], shade:sh})}
+      ${cell([{t: r.time, bold:true}, {t: r.dateLabel, size:PT10, color:'666666'}], {width:W[1], shade:sh})}
+      ${cell([ r.course ? {t: r.course, bold:true, color:'1E46B8'}
+                         : {t: r.courseFull || '—', size:PT10, color:'444444'} ], {width:W[2], shade:sh})}
+      ${cell([{t: r.instructor || 'not on file', color: r.instructor ? null : 'B2402F'}], {width:W[3], shade:sh})}
+      ${cell([{t: r.chair, bold:true, color:'0C6C79'}, {t: r.where, size:PT10, color:'666666'}], {width:W[4], shade:sh})}
+    </w:tr>`;
+  }).join('');
+
+  const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:body>
+  <w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>
+    <w:r><w:rPr><w:b/><w:bCs/><w:color w:val="330072"/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr>
+      <w:t>OARS Testing Center — Test List</w:t></w:r></w:p>
+  <w:p><w:pPr><w:spacing w:before="0" w:after="200"/></w:pPr>
+    <w:r><w:rPr><w:color w:val="555555"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>
+      <w:t>${xmlEsc(fmtDateLabel(tlDate))} · ${rows.length} test${rows.length === 1 ? '' : 's'}${tlIncludePending ? ' (approved + pending)' : ' (approved)'}</w:t></w:r></w:p>
+  <w:tbl>
+    <w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="14400" w:type="dxa"/>
+      <w:tblBorders>
+        <w:top w:val="single" w:sz="6" w:color="330072"/><w:bottom w:val="single" w:sz="6" w:color="330072"/>
+        <w:left w:val="single" w:sz="6" w:color="330072"/><w:right w:val="single" w:sz="6" w:color="330072"/>
+      </w:tblBorders>
+      <w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/>
+        <w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tblCellMar>
+    </w:tblPr>
+    <w:tblGrid>${W.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>
+    ${hdrRow}
+    ${dataRows}
+  </w:tbl>
+  <w:sectPr>
+    <w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>
+    <w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>
+  </w:sectPr>
+</w:body></w:document>`;
+
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults><w:rPrDefault><w:rPr>
+    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="28"/><w:szCs w:val="28"/>
+  </w:rPr></w:rPrDefault></w:docDefaults>
+  <w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/>
+    <w:tblPr><w:tblBorders>
+      <w:top w:val="single" w:sz="4" w:color="auto"/><w:left w:val="single" w:sz="4" w:color="auto"/>
+      <w:bottom w:val="single" w:sz="4" w:color="auto"/><w:right w:val="single" w:sz="4" w:color="auto"/>
+      <w:insideH w:val="single" w:sz="4" w:color="auto"/><w:insideV w:val="single" w:sz="4" w:color="auto"/>
+    </w:tblBorders></w:tblPr>
+  </w:style>
+</w:styles>`;
+
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml"  ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml"   ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+</Types>`;
+
+  const appRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', contentTypes);
+  zip.file('_rels/.rels', appRels);
+  zip.file('word/document.xml', docXml);
+  zip.file('word/styles.xml', stylesXml);
+  zip.file('word/_rels/document.xml.rels', relsXml);
+
+  const blob = await zip.generateAsync({ type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  const safe = String(tlDate || '').replace(/\//g, '-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `OARS_TestList_${safe}.docx`;
+  a.click();
+  showNotif(`Test list exported — ${rows.length} test${rows.length === 1 ? '' : 's'} for ${fmtDateLabel(tlDate)}.`);
 }
 
 async function exportExamTypeDoc() {
