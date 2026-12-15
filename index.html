@@ -3443,9 +3443,33 @@ function extractInstructorInfo(text) {
 // ══════════════════════════════════════════════════
 // Date first: these lists get worked through a day at a time, so the day is
 // what the eye needs before the name.
-function pendingLine(st) {
-  const when = fmtDateLabel(st.date) + (st.time ? ' · ' + tidyTime(st.time) : '');
-  return `    ${when} — ${st.student}${st.course ? ' — ' + st.course : ''}`;
+// Re-pivot the instructor groups into one section per exam day. These lists are
+// worked a day at a time, so the day leads and each exam appears exactly once,
+// carrying its own instructor. Each day also gets its own address line, so a
+// whole day's instructors can be mailed in one go.
+function byDaySections(groups) {
+  const days = new Map();
+  (groups || []).forEach(g => {
+    (g.students || []).forEach(st => {
+      let d = days.get(st.date);
+      if (!d) { d = { date: st.date, exams: [], emails: [] }; days.set(st.date, d); }
+      d.exams.push({
+        time:       st.time || '',
+        startMin:   st.startMin ?? 9999,
+        student:    st.student || '',
+        course:     st.course || '',
+        instrName:  g.name || '',
+        instrEmail: g.email || ''
+      });
+      if (g.email && !d.emails.includes(g.email)) d.emails.push(g.email);
+    });
+  });
+
+  const out = [...days.values()].sort((a, b) => new Date(a.date) - new Date(b.date));
+  out.forEach(d => d.exams.sort((a, b) =>
+    (a.startMin ?? 9999) - (b.startMin ?? 9999) ||
+    a.student.localeCompare(b.student)));
+  return out;
 }
 
 function pendingInstructorGroups() {
@@ -3468,12 +3492,26 @@ function pendingInstructorGroups() {
     }
   });
 
-  const groups = [...byEmail.values()].sort((a, b) =>
-    lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
+  const groups = [...byEmail.values()];
+
+  // Each instructor's exams in date order first, so the earliest sits at [0]...
   groups.forEach(g => g.students.sort((a, b) =>
     new Date(a.date) - new Date(b.date) ||
     (a.startMin ?? 9999) - (b.startMin ?? 9999) ||
     a.student.localeCompare(b.student)));
+
+  // ...then the instructors themselves by that earliest exam, so the whole list
+  // reads earliest to latest and whoever needs chasing first is at the top.
+  // Alphabetical order put the dates in no useful sequence.
+  const firstAt = g => {
+    const st = g.students[0];
+    if (!st) return Infinity;
+    const t = new Date(st.date).getTime();
+    return (isNaN(t) ? Infinity : t) + ((st.startMin ?? 0) * 60000);
+  };
+  groups.sort((a, b) =>
+    firstAt(a) - firstAt(b) ||
+    lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
 
   // orphans = pending bookings whose instructor isn't known yet (no cover sheet)
   const orphanStudents = [...new Set(orphans.map(r => r.student))];
@@ -3564,16 +3602,9 @@ async function exportPendingInstructorsDoc() {
     <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>All Addresses (paste into To:)</w:t></w:r></w:p>
     ${para(mono(emails.join('; ')))}
     ${blank}
-    <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>By Instructor</w:t></w:r></w:p>`;
+    <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>By Day</w:t></w:r></w:p>`;
 
-  groups.forEach(g => {
-    body += `<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escXml(g.name || '(name not read)')}</w:t></w:r>` +
-            `<w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">  ${escXml(g.email)}</w:t></w:r></w:p>`;
-    g.students.forEach(st => {
-      body += para(mono(pendingLine(st)));
-    });
-    body += blank;
-  });
+  body += daySectionsXml(groups, { para, mono, blank, escXml });
 
   if (orphanStudents.length) {
     body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Pending With No Instructor Identified</w:t></w:r></w:p>` +
@@ -3687,12 +3718,26 @@ function followUpGroups(kind) {
     }
   });
 
-  const groups = [...byEmail.values()].sort((a, b) =>
-    lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
+  const groups = [...byEmail.values()];
+
+  // Each instructor's exams in date order first, so the earliest sits at [0]...
   groups.forEach(g => g.students.sort((a, b) =>
     new Date(a.date) - new Date(b.date) ||
     (a.startMin ?? 9999) - (b.startMin ?? 9999) ||
     a.student.localeCompare(b.student)));
+
+  // ...then the instructors themselves by that earliest exam, so the whole list
+  // reads earliest to latest and whoever needs chasing first is at the top.
+  // Alphabetical order put the dates in no useful sequence.
+  const firstAt = g => {
+    const st = g.students[0];
+    if (!st) return Infinity;
+    const t = new Date(st.date).getTime();
+    return (isNaN(t) ? Infinity : t) + ((st.startMin ?? 0) * 60000);
+  };
+  groups.sort((a, b) =>
+    firstAt(a) - firstAt(b) ||
+    lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
   return { groups, orphanStudents: [...new Set(orphans.map(r => r.student))] };
 }
 
@@ -3803,6 +3848,32 @@ function dateSpan(dates) {
 // off them and some handlers treat the file as foreign rather than as a local
 // Word document. Every .docx this program writes goes through here so the
 // package is the shape Word expects.
+// Renders the day sections into the Word body. Shared by every email list so
+// they cannot drift apart.
+function daySectionsXml(groups, helpers) {
+  const { para, mono, blank, escXml } = helpers;
+  let out = '';
+  byDaySections(groups).forEach(d => {
+    const n = d.exams.length;
+    out += `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t xml:space="preserve">`
+         + `${escXml(fmtDateLabel(d.date))} — ${n} exam${n !== 1 ? 's' : ''}`
+         + `</w:t></w:r></w:p>`;
+    if (d.emails.length) {
+      out += para(`<w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="18"/></w:rPr>`
+               + `<w:t xml:space="preserve">Addresses for this day (paste into To:)</w:t></w:r>`);
+      out += para(mono(d.emails.join('; ')));
+    }
+    d.exams.forEach(x => {
+      const who = x.instrName || '(name not read)';
+      out += para(mono(`    ${tidyTime(x.time)} — ${x.student}`
+                     + (x.course ? ` — ${x.course}` : '')
+                     + ` — ${who}${x.instrEmail ? ' <' + x.instrEmail + '>' : ''}`));
+    });
+    out += blank;
+  });
+  return out;
+}
+
 function finalizeDocx(zip, title) {
   const esc = v => String(v == null ? '' : v)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -4025,15 +4096,8 @@ async function exportFollowUpDoc(kind) {
   if (emails.length) {
     body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>All Addresses (paste into To:)</w:t></w:r></w:p>
       ${para(mono(emails.join('; ')))}${blank}
-      <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>By Instructor</w:t></w:r></w:p>`;
-    groups.forEach(g => {
-      body += `<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escXml(g.name || '(name not read)')}</w:t></w:r>` +
-              `<w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">  ${escXml(g.email)}</w:t></w:r></w:p>`;
-      g.students.forEach(st => {
-        body += para(mono(pendingLine(st)));
-      });
-      body += blank;
-    });
+      <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>By Day</w:t></w:r></w:p>`;
+    body += daySectionsXml(groups, { para, mono, blank, escXml });
   }
 
   if (orphanStudents.length) {
