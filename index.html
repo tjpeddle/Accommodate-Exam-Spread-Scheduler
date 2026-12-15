@@ -56,7 +56,7 @@ header {
 .sb-sec { padding: 16px 18px; border-bottom: 1px solid var(--border2); }
 .sb-title { font-family: var(--mono); font-size: 11px; font-weight: 800; letter-spacing: 1.2px;
              text-transform: uppercase; color: var(--text); margin-bottom: 10px;
-             display: flex; align-items: center; gap: 7px; }
+             display: flex; align-items: center; gap: 7px; flex-wrap: wrap; row-gap: 5px; }
 /* a short accent rule so each section reads as its own block */
 .sb-title::before { content: ''; width: 4px; height: 13px; border-radius: 2px;
                     background: linear-gradient(180deg, #3f6ee6, #1e46b8); flex: 0 0 auto; }
@@ -159,6 +159,56 @@ header {
 .export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* LEGEND */
+/* ── NEW BOOKINGS ─────────────────────────────────
+   This list is scanned, not read, so it gets its own type scale rather than
+   borrowing the grid block's (which has to stay small to fit in a slot). */
+.nb-note { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 9px; line-height: 1.4; }
+.nb-count {
+  font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: .3px;
+  padding: 3px 9px; border-radius: 10px; background: #e6f5ed; color: #146b3f; white-space: nowrap;
+}
+.nb-day {
+  display: flex; align-items: center; gap: 7px; margin: 11px 0 6px;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 800;
+  letter-spacing: .8px; text-transform: uppercase; color: #146b3f;
+}
+.nb-day::before { content: ''; width: 4px; height: 13px; border-radius: 2px;
+  background: linear-gradient(180deg,#25945c,#136137); flex: 0 0 auto; }
+.nb-day::after  { content: ''; flex: 1; height: 2px; border-radius: 1px; background: #d9efe3; }
+.nb-day .nbd-n  { font-size: 10px; padding: 1px 7px; border-radius: 9px; background: #e6f5ed; color: #146b3f; }
+.nb-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 10px; margin-bottom: 5px; border-radius: 8px;
+  background: #fff; border: 1px solid var(--border2); border-left: 4px solid #25945c;
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.nb-item.moved { border-left-color: #7a5ad6; }
+.nb-item:hover { transform: translateX(2px); box-shadow: 0 2px 8px rgba(16,24,48,.12); }
+.nb-name   { font-family: var(--sans); font-size: 14px; font-weight: 700; color: var(--text);
+             line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-course { font-size: 12px; font-weight: 600; color: #1e46b8; margin-top: 2px; line-height: 1.3;
+             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nb-meta   { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--muted);
+             margin-top: 3px; line-height: 1.3; }
+.nb-st {
+  display: inline-block; font-family: var(--mono); font-size: 9px; font-weight: 800;
+  letter-spacing: .4px; text-transform: uppercase; padding: 2px 6px; border-radius: 4px;
+  margin-left: 6px; vertical-align: middle;
+}
+.nb-st.appr { background: #e6f5ed; color: #146b3f; }
+.nb-st.pend { background: #fdf3dc; color: #8a6500; }
+.nb-tag {
+  display: inline-block; font-family: var(--mono); font-size: 9px; font-weight: 800;
+  letter-spacing: .4px; padding: 2px 6px; border-radius: 4px; margin-left: 5px;
+  background: #7a5ad6; color: #fff; vertical-align: middle;
+}
+.nb-seen {
+  cursor: pointer; color: var(--border); font-size: 18px; line-height: 1; flex: 0 0 auto;
+  padding: 0 2px; transition: color .1s ease, transform .1s ease;
+}
+.nb-seen:hover { color: #1a7a4a; transform: scale(1.2); }
+.nb-list { max-height: 300px; overflow-y: auto; margin-bottom: 10px; padding-right: 3px; }
+
 /* ── LEGEND ───────────────────────────────────────
    Each row is a miniature of the block it explains — same tint, same
    left accent — so the key reads as the grid rather than as a colour chart. */
@@ -387,11 +437,16 @@ table.sched td.office-cell { background: #fafbff; }
 .et-dot.paper  { background:#4285f4; }
 .et-dot.online { background:#34a853; }
 .et-dot.unset  { background:#ccc; }
-.needs-type-row { display:flex;align-items:center;justify-content:space-between;padding:4px 2px;border-bottom:1px solid var(--border2);gap:6px; }
-.needs-type-row:last-child { border-bottom:none; }
-.needs-type-link { font-size:11px;color:var(--accent);cursor:pointer;text-decoration:underline;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
-.needs-type-link:hover { color:var(--accent-dark,#2a4cc0); }
-.needs-type-date { font-size:9px;color:var(--muted);font-family:var(--mono);white-space:nowrap; }
+.needs-type-row { display:flex;align-items:center;justify-content:space-between;
+  padding:7px 7px;border-radius:7px;margin-bottom:3px;gap:8px;
+  background:#fff;border:1px solid var(--border2);
+  transition:transform .1s ease, box-shadow .1s ease; }
+.needs-type-row:hover { transform:translateX(2px); box-shadow:0 2px 7px rgba(16,24,48,.1); }
+.needs-type-link { font-size:13.5px;font-weight:700;color:var(--accent);cursor:pointer;
+  flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.needs-type-link:hover { color:var(--accent-dark,#2a4cc0); text-decoration:underline; }
+.needs-type-date { font-size:11px;font-weight:700;color:var(--muted);font-family:var(--mono);
+  white-space:nowrap;flex:0 0 auto; }
 
 /* SEARCH */
 #studentSearch:focus { border-color: var(--accent); }
@@ -466,7 +521,7 @@ table.sched td.office-cell { background: #fafbff; }
 .tl-sub   { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
 .tl-stud  { font-weight: 700; color: var(--text); }
 .tl-course{ font-family: var(--mono); font-weight: 800; color: #1e46b8; font-size: 14px; }
-.tl-chair { font-family: var(--mono); font-size: 17px; font-weight: 800; color: #0c6c79; }
+.tl-chair { font-weight: 700; color: #0c6c79; }
 .tl-none  { color: #b2402f; font-style: italic; font-size: 13px; }
 .tl-title { font-size: 12px; color: #4a5168; }
 .tl-pend  { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
@@ -735,10 +790,10 @@ table.sched td.office-cell { background: #fafbff; }
   <div class="sb-sec" id="newBookingsSec" style="display:none;flex-shrink:0">
     <div class="sb-title" style="display:flex;justify-content:space-between;align-items:center">
       <span>★ New Bookings</span>
-      <span id="newBookingsCount" style="font-size:10px;color:var(--muted);font-family:var(--mono)"></span>
+      <span id="newBookingsCount" class="nb-count"></span>
     </div>
-    <div style="font-size:10px;color:var(--muted);margin-bottom:6px">Students who appeared for the first time in a recent upload.</div>
-    <div id="newBookingsList" style="max-height:230px;overflow-y:auto;margin-bottom:8px"></div>
+    <div class="nb-note">Students who appeared for the first time in a recent upload.</div>
+    <div id="newBookingsList" class="nb-list"></div>
     <button  class="sb-btn ghost" onclick="markAllBookingsSeen()">✓ Mark All Seen</button>
   </div>
 
@@ -860,10 +915,10 @@ table.sched td.office-cell { background: #fafbff; }
 
   <div class="sb-sec" id="needsTypeSec" style="display:none">
     <div class="sb-title" style="display:flex;justify-content:space-between;align-items:center">
-      <span>Exam Type Needed</span>
-      <span id="needsTypeCount" style="font-size:10px;color:var(--accent);font-family:var(--mono)"></span>
+      <span style="flex:0 1 auto;white-space:nowrap">Exam Type Needed</span>
+      <span id="needsTypeCount" style="margin-left:auto;flex:0 0 auto;font-size:9px;font-weight:800;color:#1e46b8;background:#e8eefc;padding:2px 8px;border-radius:9px;letter-spacing:.3px;white-space:nowrap"></span>
     </div>
-    <div id="needsTypeList" style="max-height:220px;overflow-y:auto;"></div>
+    <div id="needsTypeList" style="max-height:280px;overflow-y:auto;padding-right:3px"></div>
   </div>
 
   <div class="sb-sec">
@@ -1069,6 +1124,12 @@ let seenStudentDates = {};
 // hand on the card. Absent means "not received", which is the state worth
 // chasing, so the reminder list shrinks as exams come in.
 let examAttached     = {};
+
+// The chair / supervisor named on the cover sheet, kept two ways: against the
+// booking it came from, and against the course code so a sibling booking whose
+// own sheet was missing from the ZIP still resolves. PERSISTED.
+let supervisorByBooking = {};
+let supervisorByCode    = {};
 // etKey -> false when the cover sheet printed an empty Exam Information section,
 // i.e. the instructor has not filled the exam form in yet.
 let examInfoFiled    = {};
@@ -1491,6 +1552,8 @@ function saveToLocalStorage() {
       examAttached,
       attachedFileNames,
       examInfoFiled,
+      supervisorByBooking,
+      supervisorByCode,
       baselineTaken
     };
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -1581,18 +1644,17 @@ function renderNewBookingsSidebar() {
 
   let html = '';
   groups.forEach(g => {
-    html += `<div style="font-family:var(--mono);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:6px 0 3px">Added ${escH(fmtDay(g.day))} · ${g.items.length}</div>`;
+    html += `<div class="nb-day">Added ${escH(fmtDay(g.day))}<span class="nbd-n">${g.items.length}</span></div>`;
     g.items.forEach(r => {
       const k = escJS(bookingKey(r));
-      html += `<div class="sb-item" style="display:flex;align-items:flex-start;gap:5px;padding:4px 5px;border-radius:5px">
+      const moved = newBookingKind(r) === 'moved';
+      html += `<div class="nb-item${moved ? ' moved' : ''}">
         <div style="flex:1;min-width:0;cursor:pointer" onclick="findNewBookingStudent('${escJS(r.student)}')">
-          <div class="sb-name">${escH(r.student)}${newBookingKind(r) === 'moved' ? ' <span style="font-family:var(--mono);font-size:8px;background:#7a5ad6;color:#fff;padding:1px 4px;border-radius:3px;vertical-align:middle">MOVED</span>' : ''}</div>
-          <div class="sb-course">${escH((r.course || '').split('(')[0].trim())}</div>
-          <div class="sb-accom">${escH(r.date)} · ${escH(r.startRaw || '')} · ${escH(r.status)}</div>
+          <div class="nb-name">${escH(r.student)}${moved ? '<span class="nb-tag">MOVED</span>' : ''}</div>
+          <div class="nb-course">${escH((r.course || '').split('(')[0].trim()) || '&mdash;'}</div>
+          <div class="nb-meta">${escH(fmtDateLabel(r.date))} · ${escH(tidyTime(r.startRaw))}<span class="nb-st ${r.status === 'pending' ? 'pend' : 'appr'}">${escH(r.status)}</span></div>
         </div>
-        <span onclick="event.stopPropagation();markOneBookingSeen('${k}')" title="Mark seen"
-          style="cursor:pointer;color:var(--border);font-size:13px;line-height:1"
-          onmouseover="this.style.color='#1a7a4a'" onmouseout="this.style.color='var(--border)'">✓</span>
+        <span class="nb-seen" onclick="event.stopPropagation();markOneBookingSeen('${k}')" title="Mark seen">&#10003;</span>
       </div>`;
     });
   });
@@ -1727,6 +1789,8 @@ function clearHistory() {
   examAttached = {};
   attachedFileNames = {};
   examInfoFiled = {};
+  supervisorByBooking = {};
+  supervisorByCode = {};
   baselineTaken = { approved: false, pending: false };
   instructorRoster = {};
   allInstructorRows = [];
@@ -1753,6 +1817,8 @@ function restoreSessionBaseline() {
   examAttached        = saved.examAttached        || {};
   attachedFileNames   = saved.attachedFileNames   || {};
   examInfoFiled       = saved.examInfoFiled       || {};
+  supervisorByBooking = saved.supervisorByBooking || {};
+  supervisorByCode    = saved.supervisorByCode    || {};
   baselineTaken       = saved.baselineTaken       || { approved: false, pending: false };
 
   if (!saved.records || !saved.records.length) return;
@@ -2841,6 +2907,7 @@ async function handlePdfZip(file) {
       const instrInfo2 = extractInstructorInfo(text);
       const classLen   = extractClassLength(text);
       const courseName = extractCourse(text);
+      const supervisor = extractSupervisor(text);
       // Many cover sheets print the "Exam Information" heading with nothing under
       // it — the instructor hasn't submitted the exam details in Accommodate yet.
       // That's a different thing from an exam whose format we couldn't read, so
@@ -2851,6 +2918,7 @@ async function handlePdfZip(file) {
         name:        instrInfo2 ? instrInfo2.name  : '',
         email:       instrInfo2 ? instrInfo2.email : '',
         course:      courseName || '',
+        supervisor:  supervisor || '',
         classLength: classLen,
         examSubmitted: examSubmitted,
         format:      !examSubmitted ? 'Not submitted'
@@ -2858,6 +2926,13 @@ async function handlePdfZip(file) {
                      : format === 'paper'  ? 'Paper' : 'Unclear',
         file:        fname               // kept so a row can be traced back to its PDF
       });
+
+      if (supervisor) {
+        const supRec = findRecord(studentName, dateStr, startHour, startMin);
+        if (supRec) supervisorByBooking[etKey(supRec)] = supervisor;
+        const supCode = courseCode(courseName || '');
+        if (supCode && !supervisorByCode[supCode]) supervisorByCode[supCode] = supervisor;
+      }
 
       // Remember which grid booking this cover sheet belongs to, so a reply
       // recorded later can be applied to the schedule even when the sheet
@@ -3103,6 +3178,21 @@ function attachmentNames(text) {
   // Names run together with no separator, so split on the extensions themselves
   const out = body.match(/[^\s].*?\.(?:pdf|docx?|pptx?|xlsx?|zip|rtf|txt|pages)\b/gi);
   return out ? out.map(x => x.trim()) : (body ? [body] : []);
+}
+
+// The chair / supervisor sits in the Faculty Information block, after Department.
+// PDF.js hands back one space-joined run, so the name is taken up to whichever
+// marker comes next: the page footer, or the EXAM CONTENT list.
+function extractSupervisor(text) {
+  if (!text) return '';
+  const m = String(text).match(
+    /Supervisor\s*:?\s*(.+?)\s*(?=Testing\s+Room\s+Booking|EXAM\s+CONTENT|Department\s*:|Name\s*:|Phone|$)/i
+  );
+  if (!m) return '';
+  const v = m[1].replace(/\s+/g, ' ').trim();
+  // A name, not a sentence — anything long or numeric means the match ran on.
+  if (!v || v.length > 48 || /\d/.test(v) || v.includes('@')) return '';
+  return v;
 }
 
 function extractCourse(text) {
@@ -4402,17 +4492,13 @@ function findRecord(studentName, dateStr, startHour, startMin) {
 let tlDate           = null;
 let tlIncludePending = false;
 
-// The chair is the slot within a room ("slot-14" -> "14"); an office booking has
-// no slot, so the office room stands in for it and the staff name locates it.
-function chairOf(r) {
-  if (r.isOfficeAssignment) {
-    const room = String(r.officeRoom || r.room || '').trim();
-    const off  = officeRooms.find(o => String(o.room).trim() === room);
-    return { chair: room || '—', where: off ? (off.name + "'s office") : 'Office' };
-  }
-  const slot = String(r.slot || '').replace(/^slot[-\s_]*/i, '').replace(/^0+(?=\d)/, '').trim();
-  const room = String(r.room || '').replace(/^FINALS\s*/i, '').trim();
-  return { chair: slot || '—', where: room };
+// The chair (supervisor) comes off the cover sheet. Fall back to the course code
+// so a booking whose own sheet wasn't in the ZIP still shows its department's chair.
+function supervisorFor(rec) {
+  const direct = supervisorByBooking[etKey(rec)];
+  if (direct) return direct;
+  const code = courseCode(rec.course);
+  return (code && supervisorByCode[code]) || '';
 }
 
 // Accommodate writes "8:00 am"; a printed run sheet reads better as "8:00 AM".
@@ -4438,7 +4524,6 @@ function testListRows(date) {
   buildInstructorIndex();
   return testListRecords(date).map(r => {
     const who = instructorFor(r);
-    const ch  = chairOf(r);
     return {
       student:    r.student || '',
       time:       tidyTime(r.startRaw),
@@ -4448,8 +4533,7 @@ function testListRows(date) {
       course:     courseCode(r.course) || '',
       courseFull: r.course || '',
       instructor: who && who.name ? who.name : '',
-      chair:      ch.chair,
-      where:      ch.where,
+      chair:      supervisorFor(r),
       pending:    r.status === 'pending',
       startMin:   r.startMin ?? 9999
     };
@@ -4528,7 +4612,7 @@ function renderTestListPanel() {
             : (r.courseFull ? `<span class="tl-title">${escH(r.courseFull)}</span>`
                             : '<span class="tl-none">—</span>')}</td>
       <td>${r.instructor ? escH(r.instructor) : '<span class="tl-none">not on file</span>'}</td>
-      <td><div class="tl-chair">${escH(r.chair)}</div><div class="tl-sub">${escH(r.where)}</div></td>
+      <td>${r.chair ? `<span class="tl-chair">${escH(r.chair)}</span>` : '<span class="tl-none">not on file</span>'}</td>
     </tr>`;
   }).join('');
 
@@ -4537,8 +4621,8 @@ function renderTestListPanel() {
       <th style="width:25%">Student Name</th>
       <th style="width:15%">Test Time / Date</th>
       <th style="width:16%">Course Number</th>
-      <th style="width:24%">Instructor</th>
-      <th style="width:20%">Chair</th>
+      <th style="width:22%">Instructor</th>
+      <th style="width:22%">Chair</th>
     </tr></thead><tbody>${trs}</tbody></table>`;
 }
 
@@ -4573,7 +4657,7 @@ function printTestList() {
       <td><b>${esc(r.time)}</b><div class="sub">${esc(r.dateLabel)}</div></td>
       <td class="${r.course ? 'course' : 'ctitle'}">${esc(r.course || r.courseFull || '—')}</td>
       <td>${esc(r.instructor || 'not on file')}</td>
-      <td><b class="chair">${esc(r.chair)}</b><div class="sub">${esc(r.where)}</div></td>
+      <td class="chair">${esc(r.chair || 'not on file')}</td>
     </tr>`;
   }).join('');
 
@@ -4592,7 +4676,7 @@ function printTestList() {
   .stud { font-weight: 700; }
   .course { font-weight: 700; color: #1e46b8; }
   .ctitle { font-size: 11pt; color: #444; }
-  .chair { font-size: 16pt; color: #0c6c79; }
+  .chair { font-weight: 700; color: #0c6c79; }
   .pend { font-size: 9pt; background: #fdebc8; color: #8a5300; padding: 1px 5px; border-radius: 3px; }
   .band td { background: #e8e2f7 !important; font-size: 11pt; font-weight: 700;
              color: #330072; letter-spacing: 1px; padding: 4px 9px; }
@@ -4673,7 +4757,7 @@ async function exportTestListDoc() {
       ${cell([ r.course ? {t: r.course, bold:true, color:'1E46B8'}
                          : {t: r.courseFull || '—', size:PT10, color:'444444'} ], {width:W[2], shade:sh})}
       ${cell([{t: r.instructor || 'not on file', color: r.instructor ? null : 'B2402F'}], {width:W[3], shade:sh})}
-      ${cell([{t: r.chair, bold:true, color:'0C6C79'}, {t: r.where, size:PT10, color:'666666'}], {width:W[4], shade:sh})}
+      ${cell([{t: r.chair || 'not on file', bold: !!r.chair, color: r.chair ? '0C6C79' : 'B2402F'}], {width:W[4], shade:sh})}
     </w:tr>`;
   }).join('');
 
