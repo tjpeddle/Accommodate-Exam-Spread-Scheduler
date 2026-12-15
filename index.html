@@ -1105,7 +1105,7 @@ table.sched td.office-cell { background: #fafbff; }
       </span>
       <button onclick="printTestList()" class="sb-btn blue" style="width:auto;margin:0;padding:9px 18px;font-size:11px">&#128424; Print</button>
       <button onclick="exportTestListDoc()" class="sb-btn green" style="width:auto;margin:0;padding:9px 18px;font-size:11px">&#8681; Export Word Doc</button>
-      <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)">14&nbsp;pt</div>
+      <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)">12&nbsp;pt</div>
     </div>
 
     <div id="testListBody" style="flex:1;overflow:auto"></div>
@@ -4972,22 +4972,26 @@ function printTestList() {
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Test List — ${esc(fmtDateLabel(tlDate))}</title>
 <style>
   @page { margin: 0.5in;${LAND ? ' size: letter landscape;' : ''} }
-  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; font-size: 14pt; color: #111; margin: 0; }
-  h1 { font-size: 20pt; margin: 0 0 2px; color: #330072; }
-  .meta { font-size: 11pt; color: #555; margin-bottom: 14px; }
+  body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; font-size: 12pt; color: #111; margin: 0; }
+  h1 { font-size: 15pt; margin: 0 0 2px; color: #330072; }
+  .meta { font-size: 9pt; color: #555; margin-bottom: 10px; }
   table { width: 100%; border-collapse: collapse; }
-  th { background: #330072; color: #fff; font-size: 12pt; text-align: left;
-       padding: 8px 9px; border: 1px solid #330072; text-transform: uppercase; letter-spacing: .5px; }
-  td { padding: 7px 9px; border: 1px solid #c9c9d6; font-size: 14pt; vertical-align: middle; }
+  /* The header is a label, not reading matter — it can sit well below the body
+     size, which also stops "TEST TIME / DATE" wrapping onto two lines. */
+  th { background: #330072; color: #fff; font-size: 9pt; text-align: left;
+       padding: 6px 7px; border: 1px solid #330072; text-transform: uppercase;
+       letter-spacing: .4px; white-space: nowrap; }
+  td { padding: 5px 7px; border: 1px solid #c9c9d6; font-size: 12pt; vertical-align: middle; }
   tr:nth-child(even) td { background: #f5f3fc; }
-  .sub { font-size: 10pt; color: #666; }
+  .sub { font-size: 8.5pt; color: #666; }
   .stud { font-weight: 700; }
-  .course { font-weight: 700; color: #1e46b8; }
-  .ctitle { font-size: 11pt; color: #444; }
+  /* A course code split across two lines is misread, so it stays whole. */
+  .course { font-weight: 700; color: #1e46b8; white-space: nowrap; }
+  .ctitle { font-size: 9.5pt; color: #444; }
   .chair { font-weight: 700; color: #0c6c79; }
-  .pend { font-size: 9pt; background: #fdebc8; color: #8a5300; padding: 1px 5px; border-radius: 3px; }
-  .band td { background: #e8e2f7 !important; font-size: 11pt; font-weight: 700;
-             color: #330072; letter-spacing: 1px; padding: 4px 9px; }
+  .pend { font-size: 7.5pt; background: #fdebc8; color: #8a5300; padding: 1px 4px; border-radius: 3px; }
+  .band td { background: #e8e2f7 !important; font-size: 9pt; font-weight: 700;
+             color: #330072; letter-spacing: .8px; padding: 3px 7px; }
   thead { display: table-header-group; }
   tr { page-break-inside: avoid; }
 </style></head><body>
@@ -5017,8 +5021,11 @@ async function exportTestListDoc() {
   const xmlEsc = s => String(s == null ? '' : s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-  // 14 pt is 28 half-points; every run in the table is set at it as asked.
-  const PT14 = 28, PT10 = 20;
+  // Half-points: 12 pt body, 9 pt for the secondary lines, 10 pt for the header
+  // labels and the time bands, which are signposts rather than reading matter.
+  const PT14 = 24;        // body
+  const PT10 = 18;        // sub-lines (date under the time, room under the chair)
+  const PTHD = 20;        // column headers and time bands
 
   const run = (text, o = {}) => {
     const b = o.bold ? '<w:b/><w:bCs/>' : '';
@@ -5034,8 +5041,8 @@ async function exportTestListDoc() {
     return `<w:tc><w:tcPr><w:tcW w:w="${o.width || 2880}" w:type="dxa"/>${span}<w:tcBorders>
         <w:top w:val="single" w:sz="4" w:color="C9C9D6"/><w:bottom w:val="single" w:sz="4" w:color="C9C9D6"/>
         <w:left w:val="single" w:sz="4" w:color="C9C9D6"/><w:right w:val="single" w:sz="4" w:color="C9C9D6"/>
-      </w:tcBorders>${shade}<w:tcMar><w:top w:w="70" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/>
-      <w:left w:w="110" w:type="dxa"/><w:right w:w="110" w:type="dxa"/></w:tcMar>
+      </w:tcBorders>${shade}<w:tcMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/>
+      <w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tcMar>
       <w:vAlign w:val="center"/></w:tcPr>${paras}</w:tc>`;
   };
 
@@ -5047,11 +5054,11 @@ async function exportTestListDoc() {
   W[4] += TOTAL - W.reduce((a, b) => a + b, 0);          // absorb rounding in the last column
 
   const hdrRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>
-    ${cell([{t:'Student Name',     bold:true, color:'FFFFFF', size:PT14}], {width:W[0], shade:'330072'})}
-    ${cell([{t:'Test Time / Date', bold:true, color:'FFFFFF', size:PT14}], {width:W[1], shade:'330072'})}
-    ${cell([{t:'Course Number',    bold:true, color:'FFFFFF', size:PT14}], {width:W[2], shade:'330072'})}
-    ${cell([{t:'Instructor',       bold:true, color:'FFFFFF', size:PT14}], {width:W[3], shade:'330072'})}
-    ${cell([{t:'Chair',            bold:true, color:'FFFFFF', size:PT14}], {width:W[4], shade:'330072'})}
+    ${cell([{t:'Student Name',     bold:true, color:'FFFFFF', size:PTHD}], {width:W[0], shade:'330072'})}
+    ${cell([{t:'Test Time / Date', bold:true, color:'FFFFFF', size:PTHD}], {width:W[1], shade:'330072'})}
+    ${cell([{t:'Course Number',    bold:true, color:'FFFFFF', size:PTHD}], {width:W[2], shade:'330072'})}
+    ${cell([{t:'Instructor',       bold:true, color:'FFFFFF', size:PTHD}], {width:W[3], shade:'330072'})}
+    ${cell([{t:'Chair',            bold:true, color:'FFFFFF', size:PTHD}], {width:W[4], shade:'330072'})}
   </w:tr>`;
 
   let lastTime = null, shadeOn = false;
@@ -5059,7 +5066,7 @@ async function exportTestListDoc() {
     let band = '';
     if (r.time !== lastTime) {
       lastTime = r.time; shadeOn = false;
-      band = `<w:tr>${cell([{t:(r.time || 'Time not set'), bold:true, color:'330072', size:PT10}],
+      band = `<w:tr>${cell([{t:(r.time || 'Time not set'), bold:true, color:'330072', size:PTHD}],
                 { width: TOTAL, span:5, shade:'E8E2F7' })}</w:tr>`;
     }
     shadeOn = !shadeOn;
@@ -5078,7 +5085,7 @@ async function exportTestListDoc() {
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
 <w:body>
   <w:p><w:pPr><w:spacing w:before="0" w:after="40"/></w:pPr>
-    <w:r><w:rPr><w:b/><w:bCs/><w:color w:val="330072"/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr>
+    <w:r><w:rPr><w:b/><w:bCs/><w:color w:val="330072"/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr>
       <w:t>OARS Testing Center — Test List</w:t></w:r></w:p>
   <w:p><w:pPr><w:spacing w:before="0" w:after="200"/></w:pPr>
     <w:r><w:rPr><w:color w:val="555555"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>
@@ -5111,7 +5118,7 @@ async function exportTestListDoc() {
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:docDefaults><w:rPrDefault><w:rPr>
-    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="28"/><w:szCs w:val="28"/>
+    <w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="24"/><w:szCs w:val="24"/>
   </w:rPr></w:rPrDefault></w:docDefaults>
   <w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/>
     <w:tblPr><w:tblBorders>
