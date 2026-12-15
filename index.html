@@ -158,7 +158,14 @@ header {
 .export-btn:hover:not(:disabled) { background: #1a42b0; }
 .export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-/* LEGEND */
+/* LEGEND */.zip-warn {
+  padding: 9px 10px; border-radius: 8px; margin-bottom: 9px;
+  font-family: var(--mono); font-size: 10.5px; font-weight: 800; line-height: 1.5;
+}
+.zip-warn.bad  { background: #fdecea; border: 1.5px solid #c0281a; color: #8c1d12; }
+.zip-warn.warn { background: #fff3cd; border: 1.5px solid #f0ad00; color: #7a5000; }
+.zip-warn .zw-sub { display: block; margin-top: 5px; font-weight: 700; font-size: 10px; opacity: .9; }
+
 /* ── TOGGLE SWITCH ────────────────────────────────
    Used for features that are only wanted part of the year. */
 .sw {
@@ -2943,6 +2950,11 @@ async function handlePdfZip(file) {
     coverSheetZips[zipId] = file;
 
     let setCount = 0, skippedPaper = 0, skippedUnknown = 0, noMatch = 0;
+    // Whether each sheet found its booking at all. A sheet can read perfectly and
+    // still attach to nothing — which is what happens when the spreadsheet in the
+    // program is from a different export than the ZIP.
+    let sheetsSeen = 0, sheetsLinked = 0;
+    const sheetDates = [];
     let attachmentFiles = nonPdfUploads;
     let duplicateSheets = 0;
     const seenSheetNames = new Set();
@@ -3031,6 +3043,10 @@ async function handlePdfZip(file) {
                      : format === 'paper'  ? 'Paper' : 'Unclear',
         file:        fname               // kept so a row can be traced back to its PDF
       });
+
+      sheetsSeen++;
+      if (dateStr) sheetDates.push(dateStr);
+      if (findRecord(studentName, dateStr, startHour, startMin)) sheetsLinked++;
 
       if (supervisor) {
         const supRec = findRecord(studentName, dateStr, startHour, startMin);
@@ -3127,7 +3143,20 @@ async function handlePdfZip(file) {
     // Show summary
     summary.style.display = 'block';
 
-    summary.innerHTML = `
+    // A ZIP whose sheets match no booking is the one failure that looks like
+    // success: everything parses, nothing lands. Say so before the tallies.
+    let linkWarn = '';
+    if (sheetsSeen && !sheetsLinked) {
+      linkWarn = `<div class="zip-warn bad">&#9888; None of these ${sheetsSeen} cover sheet${sheetsSeen !== 1 ? 's' : ''} matched a booking.<br>`
+        + `<span class="zw-sub">Cover sheets: ${dateSpan(sheetDates)}.<br>Loaded spreadsheet: ${dateSpan(getDates())}.<br>`
+        + `Instructor and chair stay blank until you load the Accommodate export covering the same days.</span></div>`;
+    } else if (sheetsSeen && sheetsLinked < sheetsSeen) {
+      const n = sheetsSeen - sheetsLinked;
+      linkWarn = `<div class="zip-warn warn">&#9888; ${n} of ${sheetsSeen} cover sheet${sheetsSeen !== 1 ? 's' : ''} matched no booking.<br>`
+        + `<span class="zw-sub">Their instructor and chair will not show on the grid or test list.</span></div>`;
+    }
+
+    summary.innerHTML = linkWarn + `
       <div style="color:#34a853;font-weight:700">✓ ${setCount} set to ONLINE</div>
       <div style="color:#4285f4;font-weight:700">✓ ${skippedPaper} set to PAPER</div>
       ${skippedUnknown ? `<div style="color:var(--muted)">${skippedUnknown} format unclear</div>` : ''}
@@ -3412,6 +3441,13 @@ function extractInstructorInfo(text) {
 // Accommodate export leaves its instructor column empty), matched by section
 // code or by the booking link captured when the ZIP was read.
 // ══════════════════════════════════════════════════
+// Date first: these lists get worked through a day at a time, so the day is
+// what the eye needs before the name.
+function pendingLine(st) {
+  const when = fmtDateLabel(st.date) + (st.time ? ' · ' + tidyTime(st.time) : '');
+  return `    ${when} — ${st.student}${st.course ? ' — ' + st.course : ''}`;
+}
+
 function pendingInstructorGroups() {
   const byEmail = new Map();
   const orphans = [];
@@ -3427,13 +3463,17 @@ function pendingInstructorGroups() {
     if (r.course) g.courses.add(r.course);
     const stamp = r.student + '|' + r.date;
     if (!g.students.some(x => x.stamp === stamp)) {
-      g.students.push({ stamp, student: r.student, date: r.date, time: r.startRaw || '', course: r.course || '' });
+      g.students.push({ stamp, student: r.student, date: r.date, time: r.startRaw || '',
+                        startMin: r.startMin ?? 9999, course: r.course || '' });
     }
   });
 
   const groups = [...byEmail.values()].sort((a, b) =>
     lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
-  groups.forEach(g => g.students.sort((a, b) => a.student.localeCompare(b.student)));
+  groups.forEach(g => g.students.sort((a, b) =>
+    new Date(a.date) - new Date(b.date) ||
+    (a.startMin ?? 9999) - (b.startMin ?? 9999) ||
+    a.student.localeCompare(b.student)));
 
   // orphans = pending bookings whose instructor isn't known yet (no cover sheet)
   const orphanStudents = [...new Set(orphans.map(r => r.student))];
@@ -3530,8 +3570,7 @@ async function exportPendingInstructorsDoc() {
     body += `<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escXml(g.name || '(name not read)')}</w:t></w:r>` +
             `<w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">  ${escXml(g.email)}</w:t></w:r></w:p>`;
     g.students.forEach(st => {
-      const line = `    ${st.student} — ${st.date}${st.time ? ' at ' + st.time : ''}${st.course ? ' — ' + st.course : ''}`;
-      body += para(mono(line));
+      body += para(mono(pendingLine(st)));
     });
     body += blank;
   });
@@ -3575,11 +3614,10 @@ async function exportPendingInstructorsDoc() {
 
   try {
     const zip = new JSZip();
-    zip.file('[Content_Types].xml', contentTypesXml);
-    zip.file('_rels/.rels', rootRelsXml);
     zip.file('word/document.xml', docXml);
     zip.file('word/styles.xml', stylesXml);
     zip.file('word/_rels/document.xml.rels', relsXml);
+    finalizeDocx(zip, 'OARS Testing Center');
     const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement('a');
@@ -3644,13 +3682,17 @@ function followUpGroups(kind) {
     if (!g.name && who.name) g.name = who.name;
     const stamp = etKey(r);
     if (!g.students.some(x => x.stamp === stamp)) {
-      g.students.push({ stamp, student: r.student, date: r.date, time: r.startRaw || '', course: r.course || '' });
+      g.students.push({ stamp, student: r.student, date: r.date, time: r.startRaw || '',
+                        startMin: r.startMin ?? 9999, course: r.course || '' });
     }
   });
 
   const groups = [...byEmail.values()].sort((a, b) =>
     lastNameKey(a.name || a.email).localeCompare(lastNameKey(b.name || b.email)));
-  groups.forEach(g => g.students.sort((a, b) => a.student.localeCompare(b.student)));
+  groups.forEach(g => g.students.sort((a, b) =>
+    new Date(a.date) - new Date(b.date) ||
+    (a.startMin ?? 9999) - (b.startMin ?? 9999) ||
+    a.student.localeCompare(b.student)));
   return { groups, orphanStudents: [...new Set(orphans.map(r => r.student))] };
 }
 
@@ -3735,6 +3777,78 @@ async function saveWordExams() {
     await new Promise(r => setTimeout(r, 250));   // let the browser keep up
   }
   showNotif(`${saved} Word exam${saved !== 1 ? 's' : ''} saved to Downloads.`);
+}
+
+// "Dec 15 – Dec 18" from a pile of M/D/YYYY strings, for telling the person which
+// days a ZIP and a spreadsheet each cover.
+function dateSpan(dates) {
+  // Cover sheets carry ISO dates and the spreadsheet carries M/D/YYYY, so format
+  // from the parsed date rather than from either string's shape.
+  const lab = d => {
+    const t = /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00') : new Date(d);
+    return isNaN(t) ? String(d)
+      : t.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  };
+  const ds = [...new Set((dates || []).filter(Boolean))]
+    .map(d => ({ d, t: (/^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(d + 'T12:00:00') : new Date(d)).getTime() }))
+    .filter(x => !isNaN(x.t))
+    .sort((a, b) => a.t - b.t);
+  if (!ds.length) return 'no dates';
+  const a = lab(ds[0].d), b = lab(ds[ds.length - 1].d);
+  return a === b ? a : `${a} – ${b}`;
+}
+
+// Word files carry docProps/core.xml and docProps/app.xml. Hand-built packages
+// that leave them out are still valid OOXML, but Windows can read no properties
+// off them and some handlers treat the file as foreign rather than as a local
+// Word document. Every .docx this program writes goes through here so the
+// package is the shape Word expects.
+function finalizeDocx(zip, title) {
+  const esc = v => String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const now = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml"  ContentType="application/xml"/>
+  <Override PartName="/word/document.xml"  ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml"    ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/docProps/core.xml"  ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml"   ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`);
+
+  zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`);
+
+  zip.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
+  xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/"
+  xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>${esc(title || 'OARS Testing Center')}</dc:title>
+  <dc:creator>OARS Exam Scheduler</dc:creator>
+  <cp:lastModifiedBy>OARS Exam Scheduler</cp:lastModifiedBy>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified>
+</cp:coreProperties>`);
+
+  zip.file('docProps/app.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"
+  xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+  <Application>Microsoft Office Word</Application>
+  <Company>High Point University</Company>
+  <DocSecurity>0</DocSecurity>
+  <ScaleCrop>false</ScaleCrop>
+  <LinksUpToDate>false</LinksUpToDate>
+  <SharedDoc>false</SharedDoc>
+  <HyperlinksChanged>false</HyperlinksChanged>
+  <AppVersion>16.0000</AppVersion>
+</Properties>`);
+  return zip;
 }
 
 function printSummary(sheetCount, attachedPages, unprintable) {
@@ -3916,7 +4030,7 @@ async function exportFollowUpDoc(kind) {
       body += `<w:p><w:r><w:rPr><w:b/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${escXml(g.name || '(name not read)')}</w:t></w:r>` +
               `<w:r><w:rPr><w:color w:val="666666"/><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">  ${escXml(g.email)}</w:t></w:r></w:p>`;
       g.students.forEach(st => {
-        body += para(mono(`    ${st.student} — ${st.date}${st.time ? ' at ' + st.time : ''}${st.course ? ' — ' + st.course : ''}`));
+        body += para(mono(pendingLine(st)));
       });
       body += blank;
     });
@@ -3961,11 +4075,10 @@ async function buildAndDownloadDocx(body, filename) {
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
 </Relationships>`;
   const zip = new JSZip();
-  zip.file('[Content_Types].xml', contentTypesXml);
-  zip.file('_rels/.rels', rootRelsXml);
   zip.file('word/document.xml', docXml);
   zip.file('word/styles.xml', stylesXml);
   zip.file('word/_rels/document.xml.rels', relsXml);
+  finalizeDocx(zip, 'OARS Testing Center');
   const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   const url  = URL.createObjectURL(blob);
   const a    = document.createElement('a');
@@ -4080,11 +4193,10 @@ async function exportUnclearInstructorsDoc() {
 
   try {
     const zip = new JSZip();
-    zip.file('[Content_Types].xml', contentTypesXml);
-    zip.file('_rels/.rels', rootRelsXml);
     zip.file('word/document.xml', docXml);
     zip.file('word/styles.xml', stylesXml);
     zip.file('word/_rels/document.xml.rels', relsXml);
+    finalizeDocx(zip, 'OARS Testing Center');
 
     const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
     const url  = URL.createObjectURL(blob);
@@ -4927,11 +5039,10 @@ async function exportTestListDoc() {
 </Relationships>`;
 
   const zip = new JSZip();
-  zip.file('[Content_Types].xml', contentTypes);
-  zip.file('_rels/.rels', appRels);
   zip.file('word/document.xml', docXml);
   zip.file('word/styles.xml', stylesXml);
   zip.file('word/_rels/document.xml.rels', relsXml);
+  finalizeDocx(zip, 'OARS Testing Center');
 
   const blob = await zip.generateAsync({ type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   const safe = String(tlDate || '').replace(/\//g, '-');
@@ -5093,11 +5204,10 @@ async function exportExamTypeDoc() {
 </Relationships>`;
 
   const zip = new JSZip();
-  zip.file('[Content_Types].xml', contentTypes);
-  zip.file('_rels/.rels', appRels);
   zip.file('word/document.xml', docXml);
   zip.file('word/styles.xml', stylesXml);
   zip.file('word/_rels/document.xml.rels', relsXml);
+  finalizeDocx(zip, 'OARS Testing Center');
 
   const blob = await zip.generateAsync({ type:'blob', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
   const a = document.createElement('a');
