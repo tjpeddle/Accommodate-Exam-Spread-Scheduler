@@ -159,6 +159,41 @@ header {
 .export-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
 /* LEGEND */
+/* ── TOGGLE SWITCH ────────────────────────────────
+   Used for features that are only wanted part of the year. */
+.sw {
+  position: relative; display: inline-flex; align-items: center;
+  width: 38px; height: 21px; flex: 0 0 auto; cursor: pointer;
+}
+.sw input { position: absolute; opacity: 0; width: 0; height: 0; }
+.sw .sw-track {
+  position: absolute; inset: 0; border-radius: 11px;
+  background: #c8cede; transition: background .15s ease;
+  box-shadow: inset 0 1px 2px rgba(16,24,48,.18);
+}
+.sw .sw-knob {
+  position: absolute; top: 2px; left: 2px; width: 17px; height: 17px;
+  border-radius: 50%; background: #fff; transition: transform .15s ease;
+  box-shadow: 0 1px 3px rgba(16,24,48,.3);
+}
+.sw input:checked + .sw-track { background-image: linear-gradient(180deg,#25945c,#136137); background-color: #1a7a4a; }
+.sw input:checked ~ .sw-knob  { transform: translateX(17px); }
+.sw input:focus-visible + .sw-track { outline: 3px solid var(--accent-light); outline-offset: 2px; }
+.sw-label {
+  font-family: var(--mono); font-size: 9px; font-weight: 800; letter-spacing: .5px;
+  text-transform: uppercase; color: var(--muted); margin-right: 6px;
+}
+.off-disabled {
+  font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--muted);
+  line-height: 1.5; padding: 10px 11px; border-radius: 8px;
+  background: var(--bg); border: 1px dashed var(--border);
+}
+.off-warn {
+  margin-top: 8px; padding: 8px 10px; border-radius: 7px;
+  background: #fff3cd; border: 1px solid #f0ad00;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; color: #7a5000; line-height: 1.45;
+}
+
 /* ── NEW BOOKINGS ─────────────────────────────────
    This list is scanned, not read, so it gets its own type scale rather than
    borrowing the grid block's (which has to stay small to fit in a slot). */
@@ -929,20 +964,34 @@ table.sched td.office-cell { background: #fafbff; }
 
   <div class="sb-sec">
     <div class="sb-title">Office / Overflow Rooms
-      <span id="officeCount" style="margin-left:auto;flex:0 0 auto;font-size:9px;font-weight:800;color:#1e46b8;background:#e8eefc;padding:2px 8px;border-radius:9px;letter-spacing:.3px"></span>
+      <span style="margin-left:auto;display:flex;align-items:center;flex:0 0 auto">
+        <span class="sw-label" id="officeSwLabel">On</span>
+        <label class="sw" title="Overflow offices — turn on for finals, off the rest of the year">
+          <input type="checkbox" id="officeSwitch" onchange="toggleOffices(this.checked)">
+          <span class="sw-track"></span><span class="sw-knob"></span>
+        </label>
+      </span>
     </div>
-    <div id="officeUse" style="font-family:var(--mono);font-size:10px;font-weight:700;color:#146b3f;margin:-4px 0 9px"></div>
-    <div class="office-list" id="officeList"></div>
-    <div class="add-office-row">
-      <input id="offRoomIn" placeholder="302" style="width:62px;flex:0 0 auto">
-      <input id="offNameIn" placeholder="Whose office" style="flex:1 1 90px">
-      <div class="aor-line2">
-        <select id="offFloorIn">
-          <option value="3rd">3rd Floor</option>
-          <option value="4th" selected>4th Floor</option>
-          <option value="computer">Computer Lab</option>
-        </select>
-        <button onclick="addOfficeRoom()">+ Add</button>
+
+    <div id="officeOff" class="off-disabled" style="display:none"></div>
+
+    <div id="officeOn">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:9px">
+        <span id="officeCount" style="flex:0 0 auto;font-size:9px;font-weight:800;color:#1e46b8;background:#e8eefc;padding:2px 8px;border-radius:9px;letter-spacing:.3px;white-space:nowrap"></span>
+        <span id="officeUse" style="font-family:var(--mono);font-size:10px;font-weight:700;color:#146b3f"></span>
+      </div>
+      <div class="office-list" id="officeList"></div>
+      <div class="add-office-row">
+        <input id="offRoomIn" placeholder="302" style="width:62px;flex:0 0 auto">
+        <input id="offNameIn" placeholder="Whose office" style="flex:1 1 90px">
+        <div class="aor-line2">
+          <select id="offFloorIn">
+            <option value="3rd">3rd Floor</option>
+            <option value="4th" selected>4th Floor</option>
+            <option value="computer">Computer Lab</option>
+          </select>
+          <button onclick="addOfficeRoom()">+ Add</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1128,6 +1177,10 @@ let examAttached     = {};
 // The chair / supervisor named on the cover sheet, kept two ways: against the
 // booking it came from, and against the course code so a sibling booking whose
 // own sheet was missing from the ZIP still resolves. PERSISTED.
+// The overflow offices are only used at finals. Off, they stop being grid
+// columns and the sidebar section folds away — the room list itself is kept.
+let officesEnabled = true;
+
 let supervisorByBooking = {};
 let supervisorByCode    = {};
 // etKey -> false when the cover sheet printed an empty Exam Information section,
@@ -1175,6 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderOfficeList();
   renderLegend();
   restoreSessionBaseline();
+  renderOfficeList();          // again: the restore decides the offices switch
   renderInstructorSidebar();   // recorded replies show up without reloading files
 });
 
@@ -1232,9 +1286,51 @@ function renderLegend() {
   }).join('');
 }
 
+function toggleOffices(on) {
+  officesEnabled = !!on;
+  renderOfficeList();
+  renderGrid();          // office columns come and go with it
+  renderLegend();
+  saveToLocalStorage();
+  showNotif(officesEnabled
+    ? 'Overflow offices on — their columns are back in the grid.'
+    : 'Overflow offices off — empty office columns hidden. Your room list is saved.');
+}
+
 function renderOfficeList() {
   const el = document.getElementById('officeList');
   if (!el) return;
+
+  // Keep the switch, its word and the two panes in step with the setting.
+  const sw   = document.getElementById('officeSwitch');
+  const lab  = document.getElementById('officeSwLabel');
+  const onEl = document.getElementById('officeOn');
+  const ofEl = document.getElementById('officeOff');
+  if (sw)  sw.checked = officesEnabled;
+  if (lab) { lab.textContent = officesEnabled ? 'On' : 'Off';
+             lab.style.color = officesEnabled ? '#146b3f' : 'var(--muted)'; }
+  if (onEl) onEl.style.display = officesEnabled ? 'block' : 'none';
+
+  if (!officesEnabled) {
+    // Say it only about the day on screen, and only once a day is on screen —
+    // those office columns stay in the grid and the person should know why.
+    const dayRecs = currentDate
+      ? allRecords.filter(r => !r.removed && r.date === currentDate && r.isOfficeAssignment)
+      : [];
+    const rooms = new Set(dayRecs.map(r => String(r.officeRoom || r.room || '').trim())).size;
+    if (ofEl) {
+      ofEl.style.display = 'block';
+      ofEl.innerHTML = `${officeRooms.length} office / overflow rooms saved, hidden from the grid.`
+        + `<br>Switch on for finals.`
+        + (dayRecs.length
+            ? `<div class="off-warn">&#9888; ${dayRecs.length} student${dayRecs.length === 1 ? ' is' : 's are'} `
+              + `in ${rooms} office${rooms === 1 ? '' : 's'} on ${escH(fmtDateLabel(currentDate))} &mdash; `
+              + `those columns stay visible so nobody is hidden.</div>`
+            : '');
+    }
+    return;
+  }
+  if (ofEl) ofEl.style.display = 'none';
   const cnt = document.getElementById('officeCount');
 
   // How many bookings each office is holding on the day shown, so a glance says
@@ -1554,6 +1650,7 @@ function saveToLocalStorage() {
       examInfoFiled,
       supervisorByBooking,
       supervisorByCode,
+      officesEnabled,
       baselineTaken
     };
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -1819,6 +1916,7 @@ function restoreSessionBaseline() {
   examInfoFiled       = saved.examInfoFiled       || {};
   supervisorByBooking = saved.supervisorByBooking || {};
   supervisorByCode    = saved.supervisorByCode    || {};
+  officesEnabled      = saved.officesEnabled !== false;   // default on
   baselineTaken       = saved.baselineTaken       || { approved: false, pending: false };
 
   if (!saved.records || !saved.records.length) return;
@@ -2412,11 +2510,18 @@ function buildColumns(dateRecs) {
   });
   dataSlots.sort((a,b) => floorOrder(a.floor) - floorOrder(b.floor) || a.slotNum - b.slotNum);
 
-  // Office rooms as columns
-  const officeCols = officeRooms.map(o => ({
-    type: 'office', room: o.room, name: o.name, floor: o.floor,
-    label: `${o.room} - ${o.name}`
-  })).sort((a,b) => floorOrder(a.floor) - floorOrder(b.floor) || a.room.localeCompare(b.room, undefined, {numeric:true}));
+  // Office rooms as columns. Switched off, only the offices actually holding a
+  // booking on this day survive — a student is never hidden by a display setting.
+  const bookedOffices = new Set(
+    dateRecs.filter(r => r.isOfficeAssignment)
+            .map(r => String(r.officeRoom || r.room || '').trim())
+  );
+  const officeCols = officeRooms
+    .filter(o => officesEnabled || bookedOffices.has(String(o.room).trim()))
+    .map(o => ({
+      type: 'office', room: o.room, name: o.name, floor: o.floor,
+      label: `${o.room} - ${o.name}`
+    })).sort((a,b) => floorOrder(a.floor) - floorOrder(b.floor) || a.room.localeCompare(b.room, undefined, {numeric:true}));
 
   const allCols = [...dataSlots, ...officeCols];
 
