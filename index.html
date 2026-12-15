@@ -548,6 +548,15 @@ table.sched td.office-cell { background: #fafbff; }
                  color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 2px 6px rgba(16,24,48,.22); }
 .tl-tab .tl-n  { opacity: .72; font-weight: 700; margin-left: 5px; }
 
+.tl-or {
+  font-family: var(--mono); font-size: 10px; font-weight: 800; letter-spacing: .5px;
+  text-transform: uppercase; padding: 9px 13px; border: none; cursor: pointer;
+  background: #fff; color: #46506b; transition: background .1s ease, color .1s ease;
+}
+.tl-or + .tl-or { border-left: 1.5px solid #d3dbec; }
+.tl-or:hover { background: #eef2fd; }
+.tl-or.active { background-image: linear-gradient(180deg,#3f6ee6,#1e46b8); color: #fff; }
+
 #testListTable { width: 100%; border-collapse: collapse; font-family: var(--sans); }
 #testListTable th {
   position: sticky; top: 0; z-index: 2;
@@ -1090,9 +1099,13 @@ table.sched td.office-cell { background: #fafbff; }
         <input type="checkbox" id="tlPendingBox" onchange="toggleTestListPending()" style="width:16px;height:16px;cursor:pointer">
         Include pending
       </label>
+      <span style="display:flex;gap:0;border:1.5px solid #d3dbec;border-radius:8px;overflow:hidden">
+        <button id="tlOrientP" onclick="setTestListOrient('portrait')" class="tl-or">Portrait</button>
+        <button id="tlOrientL" onclick="setTestListOrient('landscape')" class="tl-or">Landscape</button>
+      </span>
       <button onclick="printTestList()" class="sb-btn blue" style="width:auto;margin:0;padding:9px 18px;font-size:11px">&#128424; Print</button>
       <button onclick="exportTestListDoc()" class="sb-btn green" style="width:auto;margin:0;padding:9px 18px;font-size:11px">&#8681; Export Word Doc</button>
-      <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)">Word export set at 14&nbsp;pt</div>
+      <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted)">14&nbsp;pt</div>
     </div>
 
     <div id="testListBody" style="flex:1;overflow:auto"></div>
@@ -1658,6 +1671,7 @@ function saveToLocalStorage() {
       supervisorByBooking,
       supervisorByCode,
       officesEnabled,
+      tlOrient,
       baselineTaken
     };
     localStorage.setItem(LS_KEY, JSON.stringify(payload));
@@ -1924,6 +1938,7 @@ function restoreSessionBaseline() {
   supervisorByBooking = saved.supervisorByBooking || {};
   supervisorByCode    = saved.supervisorByCode    || {};
   officesEnabled      = saved.officesEnabled !== false;   // default on
+  tlOrient            = saved.tlOrient === 'landscape' ? 'landscape' : 'portrait';
   baselineTaken       = saved.baselineTaken       || { approved: false, pending: false };
 
   if (!saved.records || !saved.records.length) return;
@@ -4772,6 +4787,7 @@ function findRecord(studentName, dateStr, startHour, startMin) {
 // ══════════════════════════════════════════════════
 let tlDate           = null;
 let tlIncludePending = false;
+let tlOrient         = 'portrait';   // 'portrait' | 'landscape' — print and Word both follow it
 
 // The chair (supervisor) comes off the cover sheet. Fall back to the course code
 // so a booking whose own sheet wasn't in the ZIP still shows its department's chair.
@@ -4841,6 +4857,12 @@ function closeTestListPanel() {
 }
 
 function setTestListDate(d)      { tlDate = d; renderTestListPanel(); }
+
+function setTestListOrient(o) {
+  tlOrient = (o === 'landscape') ? 'landscape' : 'portrait';
+  renderTestListPanel();
+  saveToLocalStorage();
+}
 function toggleTestListPending() {
   tlIncludePending = !!document.getElementById('tlPendingBox').checked;
   renderTestListPanel();
@@ -4861,6 +4883,10 @@ function renderTestListPanel() {
              `${escH(fmtDateLabel(d))}<span class="tl-n">${n}</span></button>`;
     }).join('');
   }
+
+  const bp = document.getElementById('tlOrientP'), bl = document.getElementById('tlOrientL');
+  if (bp) bp.classList.toggle('active', tlOrient === 'portrait');
+  if (bl) bl.classList.toggle('active', tlOrient === 'landscape');
 
   const rows = testListRows(tlDate);
   if (stat) {
@@ -4942,9 +4968,10 @@ function printTestList() {
     </tr>`;
   }).join('');
 
+  const LAND = tlOrient === 'landscape';
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Test List — ${esc(fmtDateLabel(tlDate))}</title>
 <style>
-  @page { size: letter landscape; margin: 0.5in; }
+  @page { margin: 0.5in;${LAND ? ' size: letter landscape;' : ''} }
   body { font-family: -apple-system, "Segoe UI", Arial, sans-serif; font-size: 14pt; color: #111; margin: 0; }
   h1 { font-size: 20pt; margin: 0 0 2px; color: #330072; }
   .meta { font-size: 11pt; color: #555; margin-bottom: 14px; }
@@ -4967,8 +4994,8 @@ function printTestList() {
   <h1>OARS Testing Center — Test List</h1>
   <div class="meta">${esc(fmtDateLabel(tlDate))} &middot; ${rows.length} test${rows.length === 1 ? '' : 's'}${tlIncludePending ? ' (approved + pending)' : ' (approved)'} &middot; printed ${esc(new Date().toLocaleString('en-US'))}</div>
   <table><thead><tr>
-    <th style="width:24%">Student Name</th><th style="width:14%">Test Time / Date</th>
-    <th style="width:15%">Course Number</th><th style="width:24%">Instructor</th><th style="width:23%">Chair</th>
+    <th style="width:23%">Student Name</th><th style="width:15%">Test Time / Date</th>
+    <th style="width:16%">Course Number</th><th style="width:23%">Instructor</th><th style="width:23%">Chair</th>
   </tr></thead><tbody>${trs}</tbody></table>
 </body></html>`;
 
@@ -5012,7 +5039,12 @@ async function exportTestListDoc() {
       <w:vAlign w:val="center"/></w:tcPr>${paras}</w:tc>`;
   };
 
-  const W = [3000, 2400, 2200, 3200, 3600];   // 14400 dxa = 10" of landscape letter
+  // Usable width is 10" landscape or 7.5" portrait, between 0.5" margins.
+  const LAND  = tlOrient === 'landscape';
+  const TOTAL = LAND ? 14400 : 10800;
+  const SHARE = [0.208, 0.167, 0.153, 0.222, 0.250];   // student, when, course, instructor, chair
+  const W = SHARE.map(f => Math.round(TOTAL * f));
+  W[4] += TOTAL - W.reduce((a, b) => a + b, 0);          // absorb rounding in the last column
 
   const hdrRow = `<w:tr><w:trPr><w:tblHeader/></w:trPr>
     ${cell([{t:'Student Name',     bold:true, color:'FFFFFF', size:PT14}], {width:W[0], shade:'330072'})}
@@ -5028,7 +5060,7 @@ async function exportTestListDoc() {
     if (r.time !== lastTime) {
       lastTime = r.time; shadeOn = false;
       band = `<w:tr>${cell([{t:(r.time || 'Time not set'), bold:true, color:'330072', size:PT10}],
-                { width: W.reduce((a,b)=>a+b,0), span:5, shade:'E8E2F7' })}</w:tr>`;
+                { width: TOTAL, span:5, shade:'E8E2F7' })}</w:tr>`;
     }
     shadeOn = !shadeOn;
     const sh = shadeOn ? 'FFFFFF' : 'F5F3FC';
@@ -5052,7 +5084,7 @@ async function exportTestListDoc() {
     <w:r><w:rPr><w:color w:val="555555"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>
       <w:t>${xmlEsc(fmtDateLabel(tlDate))} · ${rows.length} test${rows.length === 1 ? '' : 's'}${tlIncludePending ? ' (approved + pending)' : ' (approved)'}</w:t></w:r></w:p>
   <w:tbl>
-    <w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="14400" w:type="dxa"/>
+    <w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="${TOTAL}" w:type="dxa"/>
       <w:tblBorders>
         <w:top w:val="single" w:sz="6" w:color="330072"/><w:bottom w:val="single" w:sz="6" w:color="330072"/>
         <w:left w:val="single" w:sz="6" w:color="330072"/><w:right w:val="single" w:sz="6" w:color="330072"/>
@@ -5065,7 +5097,8 @@ async function exportTestListDoc() {
     ${dataRows}
   </w:tbl>
   <w:sectPr>
-    <w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>
+    ${LAND ? '<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>'
+           : '<w:pgSz w:w="12240" w:h="15840"/>'}
     <w:pgMar w:top="720" w:right="720" w:bottom="720" w:left="720"/>
   </w:sectPr>
 </w:body></w:document>`;
